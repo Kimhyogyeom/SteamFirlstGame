@@ -18,7 +18,9 @@
 
 ## 코드 구조
 - `Assets/_RecordedRoom/Scripts/` (asmdef `RecordedRoom`, 에디터는 `RecordedRoom.Editor`), namespace `RecordedRoom.*`, 로그 태그 `[RecordedRoom]`.
-- 시제품 씬은 메뉴 `RecordedRoom/Build Prototype Scene`으로 다시 만든다 (씬을 손으로 고쳤다면 재실행하면 덮어써짐).
+- 게임 씬은 `Assets/_RecordedRoom/Scenes/Main.unity`, 메뉴 `RecordedRoom/Build Main Scene`으로 다시 만든다 (손으로 고친 내용은 덮어써짐).
+- 집은 실행할 때마다 `ApartmentGenerator`가 새로 만든다 (방 수·크기·종류·가구·유품·조명 무작위, 밤마다 커짐). 가구 목록은 이 파일의 `Templates`, 밤 진행은 `NightProgress`(메뉴 Reset Night Progress / Skip To Next Night).
+- 3D 에셋: Poly Haven(CC0). `python -I Tools/fetch_polyhaven.py`로 받고 메뉴 `RecordedRoom/Setup Poly Haven Assets`로 재질 연결. FBX 루트 회전·크기를 덮어쓰지 말 것(빈 부모로 감싸서 배치). 모델 앞쪽은 +Z.
 - UI 문구는 `Loc.cs` 번역표(영어 기본, 한국어). 새 문구는 키로 추가한다. 소리는 항상 자막(CaptionBus)과 화면 흔적(EchoVisualizer)으로도 보여준다 (스피커 없이도 플레이 가능해야 함).
-- 질감은 `ProceduralTextures`가 코드로 그린 임시 PNG(메뉴 `RecordedRoom/Regenerate Textures`). 실제 3D 에셋 도입 여부는 사용자 결정 대기.
+- 문틀·문·조리대 질감은 `ProceduralTextures`가 코드로 그린 PNG(메뉴 `RecordedRoom/Regenerate Textures`).
 - 효과음은 지금 `ProcAudio`가 코드로 만든 임시 소리. 출시 전 실제 녹음으로 교체.

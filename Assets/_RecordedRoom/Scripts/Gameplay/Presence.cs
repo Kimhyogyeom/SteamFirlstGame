@@ -20,6 +20,11 @@ namespace RecordedRoom.Gameplay
         [SerializeField] float wanderSpeed = 0.8f;
         [SerializeField] float investigateSpeed = 1.5f;
         [SerializeField] float huntSpeed = 2.9f;
+        [Tooltip("가까워지면 잠깐 이 배율로 돌진한다")]
+        [SerializeField] float lungeMultiplier = 1.45f;
+        [SerializeField] float lungeRange = 3.2f;
+        [SerializeField] float lungeSeconds = 0.8f;
+        [SerializeField] float lungeCooldown = 5f;
 
         [Header("감지")]
         [Tooltip("이 거리 안에 들어오면 소리 없이도 알아챈다")]
@@ -56,6 +61,8 @@ namespace RecordedRoom.Gameplay
         float whisperTimer;
         float repathTimer;
         float captionTimer;
+        float lungeUntil;
+        float nextLunge;
         bool frozen;
 
         public bool IsHunting => state == State.Hunt && !frozen;
@@ -158,6 +165,14 @@ namespace RecordedRoom.Gameplay
         void UpdateHunt(float dist, float dt)
         {
             bool canTrack = !player.IsHidden && dist < huntTrackRadius;
+
+            // 가까워지면 갑자기 속도를 붙여 덮친다
+            if (canTrack && dist < lungeRange && Time.time >= nextLunge)
+            {
+                lungeUntil = Time.time + lungeSeconds;
+                nextLunge = Time.time + lungeCooldown;
+            }
+            agent.speed = Time.time < lungeUntil ? huntSpeed * lungeMultiplier : huntSpeed;
             if (canTrack || Time.time - lastHeardTime < 0.6f) lastTrackTime = Time.time;
 
             repathTimer -= dt;
@@ -195,7 +210,9 @@ namespace RecordedRoom.Gameplay
                     repathTimer = 0f;
                     break;
             }
-            if (startedHunt && GameDirector.Instance) GameDirector.Instance.OnHuntStarted(this);
+            if (!startedHunt) return;
+            AudioSource.PlayClipAtPoint(ProcAudio.Screech, transform.position + Vector3.up * 1.8f, 1f);
+            if (GameDirector.Instance) GameDirector.Instance.OnHuntStarted(this);
         }
 
         void UpdateBody(float dist)
@@ -254,6 +271,9 @@ namespace RecordedRoom.Gameplay
             EchoBus.Emit(EchoSound.Knock, transform.position + Vector3.up * 1.5f, 1f);
             EchoBus.Emit(EchoSound.Breath, transform.position + Vector3.up * 1.6f, 0.9f);
         }
+
+        /// <summary>밤이 지날수록 빨라진다.</summary>
+        public void ApplyNight(int night) => huntSpeed += 0.12f * (night - 1);
 
         public void Freeze()
         {

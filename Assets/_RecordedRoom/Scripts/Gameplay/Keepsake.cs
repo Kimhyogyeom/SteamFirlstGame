@@ -28,6 +28,13 @@ namespace RecordedRoom.Gameplay
             }
         }
 
+        /// <summary>코드로 만들 때 이름 키를 정한다.</summary>
+        public void Init(string key)
+        {
+            nameKey = key;
+            promptVersion = -1;
+        }
+
         public void Interact()
         {
             Vector3 p = transform.position;

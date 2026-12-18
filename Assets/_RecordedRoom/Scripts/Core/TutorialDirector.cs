@@ -43,6 +43,14 @@ namespace RecordedRoom
             StartCoroutine(Run());
         }
 
+        /// <summary>Esc 메뉴에서 [T]: 튜토리얼을 처음부터 다시 보여준다.</summary>
+        public void Replay()
+        {
+            if (!player) return;
+            StopAllCoroutines();
+            StartCoroutine(Run());
+        }
+
         void Update()
         {
             var kb = Keyboard.current;

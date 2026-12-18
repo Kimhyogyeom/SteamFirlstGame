@@ -20,6 +20,7 @@ namespace RecordedRoom.Gameplay
         [SerializeField] float minSightDistance = 5f;
         [SerializeField] float maxSightDistance = 9f;
         [SerializeField] float fovKickDegrees = 12f;
+        [SerializeField] float sprintFovBoost = 7f;
         [Tooltip("같은 놀래킴이 너무 잦지 않게 하는 최소 간격 (초)")]
         [SerializeField] float joltCooldown = 6f;
 
@@ -30,6 +31,7 @@ namespace RecordedRoom.Gameplay
         AudioSource audioSource;
         float baseFov;
         float fovKick;
+        float sprintFov;
         float nextAmbient;
         float lastJolt = -99f;
         bool busy;
@@ -51,7 +53,8 @@ namespace RecordedRoom.Gameplay
         void Update()
         {
             fovKick = Mathf.MoveTowards(fovKick, 0f, Time.deltaTime * fovKickDegrees * 2.5f);
-            cam.fieldOfView = baseFov - fovKick;
+            sprintFov = Mathf.MoveTowards(sprintFov, player.IsSprinting ? sprintFovBoost : 0f, Time.deltaTime * 20f);
+            cam.fieldOfView = baseFov - fovKick + sprintFov;
 
             var director = GameDirector.Instance;
             if (!director || !director.IsPlaying || director.InTutorial || busy || Time.time < nextAmbient) return;
@@ -71,6 +74,15 @@ namespace RecordedRoom.Gameplay
             fovKick = fovKickDegrees * strength;
             hud.Flash(0.35f * strength);
             audioSource.PlayOneShot(ProcAudio.Sting, Mathf.Lerp(0.4f, 1f, strength));
+        }
+
+        /// <summary>주변 불을 잠깐 끈다 (그것이 쫓아오기 시작할 때).</summary>
+        public void KillLightsNear(Vector3 position, float radius, float seconds)
+        {
+            if (lamps == null) return;
+            float r2 = radius * radius;
+            foreach (var lamp in lamps)
+                if (lamp && (lamp.transform.position - position).sqrMagnitude < r2) lamp.ForceDropout(seconds);
         }
 
         /// <summary>등 뒤에 무언가를 세워 둔다. 돌아보면 드러난다.</summary>

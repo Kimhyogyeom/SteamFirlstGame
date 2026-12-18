@@ -9,7 +9,7 @@ namespace RecordedRoom.Audio
     {
         const int Rate = 44100;
 
-        static AudioClip footstep, heavyStep, playerStep, breath, whisper, knock, rustle, hiss, heartbeat, sting, click, roomTone;
+        static AudioClip footstep, heavyStep, playerStep, breath, whisper, knock, rustle, hiss, heartbeat, sting, click, roomTone, screech, chase, pant;
 
         public static AudioClip Footstep { get { if (!footstep) footstep = MakeStep("Footstep", 11, 900f, 70f, 0.7f); return footstep; } }
         public static AudioClip HeavyStep { get { if (!heavyStep) heavyStep = MakeStep("HeavyStep", 12, 500f, 52f, 1f); return heavyStep; } }
@@ -23,6 +23,9 @@ namespace RecordedRoom.Audio
         public static AudioClip Sting { get { if (!sting) sting = MakeSting(); return sting; } }
         public static AudioClip Click { get { if (!click) click = MakeClick(); return click; } }
         public static AudioClip RoomTone { get { if (!roomTone) roomTone = MakeRoomTone(); return roomTone; } }
+        public static AudioClip Screech { get { if (!screech) screech = MakeScreech(); return screech; } }
+        public static AudioClip ChaseLoop { get { if (!chase) chase = MakeChaseLoop(); return chase; } }
+        public static AudioClip Pant { get { if (!pant) pant = MakePant(); return pant; } }
 
         public static AudioClip ForEcho(EchoSound sound)
         {
@@ -206,6 +209,72 @@ namespace RecordedRoom.Audio
             Normalize(d, 0.5f);
             for (int i = 0; i < n; i++) d[i] += Mathf.Sin(2f * Mathf.PI * 50f * i / Rate) * 0.04f;
             return Make("RoomTone", MakeLoop(d, Samples(0.5f)));
+        }
+
+        // 쇳소리 섞인 비명: 톱니파 여러 개가 흔들리며 내려가고, 찢어지는 잡음이 덮는다
+        static AudioClip MakeScreech()
+        {
+            const float dur = 1.5f;
+            int n = Samples(dur);
+            var noise = BandPass(Noise(n, 101), 1500f, 6000f);
+            float[] baseHz = { 620f, 655f, 910f };
+            var phase = new float[baseHz.Length];
+            var d = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate;
+                float env = Mathf.Min(1f, t / 0.03f) * Mathf.Exp(-t * 1.6f);
+                float wobble = 1f + Mathf.Sin(2f * Mathf.PI * 7f * t) * 0.06f - t * 0.25f;
+                float v = 0f;
+                for (int k = 0; k < baseHz.Length; k++)
+                {
+                    phase[k] += baseHz[k] * wobble / Rate;
+                    v += (phase[k] % 1f) * 2f - 1f;
+                }
+                float x = (v * 0.3f + noise[i] * 3f) * env * 2.5f;
+                d[i] = (float)System.Math.Tanh(x);
+            }
+            Normalize(d, 0.95f);
+            return Make("Screech", d);
+        }
+
+        // 추격 음악: 낮은 심장 같은 박동 + 불협화음 현의 떨림
+        static AudioClip MakeChaseLoop()
+        {
+            int n = Samples(4.2f);
+            var rumble = LowPass(Noise(n, 111), 70f);
+            Normalize(rumble, 0.5f);
+            float[] strings = { 233.08f, 246.94f, 349.23f, 369.99f };
+            var d = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate;
+                float beat = t % 0.6f;
+                float pulse = Mathf.Sin(2f * Mathf.PI * 48f * beat) * Mathf.Exp(-beat * 9f);
+                float trem = 0.55f + 0.45f * Mathf.Sin(2f * Mathf.PI * 9f * t);
+                float s = 0f;
+                foreach (float f in strings) s += Mathf.Sin(2f * Mathf.PI * f * t + Mathf.Sin(2f * Mathf.PI * 5f * t) * 0.6f);
+                d[i] = pulse * 0.8f + s * 0.09f * trem + rumble[i];
+            }
+            Normalize(d, 0.85f);
+            return Make("ChaseLoop", MakeLoop(d, Samples(0.6f)));
+        }
+
+        // 숨이 찰 때 헐떡임 (짧은 들숨·날숨 반복)
+        static AudioClip MakePant()
+        {
+            const float dur = 1.6f;
+            int n = Samples(dur);
+            var d = BandPass(Noise(n, 121), 400f, 2600f);
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate;
+                float cycle = t % 0.4f;
+                float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(cycle / 0.3f)) * (cycle < 0.3f ? 1f : 0f);
+                d[i] *= env * (Mathf.Floor(t / 0.4f) % 2 == 0 ? 0.7f : 1f);
+            }
+            Normalize(d, 0.7f);
+            return Make("Pant", d);
         }
 
         static int Samples(float seconds) => (int)(Rate * seconds);

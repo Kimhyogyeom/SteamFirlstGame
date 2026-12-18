@@ -25,6 +25,14 @@ namespace RecordedRoom.Gameplay
             nextDropout = Time.time + Random.Range(dropoutInterval.x, dropoutInterval.y);
         }
 
+        /// <summary>코드로 만들 때 깜빡임 정도를 정한다.</summary>
+        public void Configure(float depth, Vector2 interval)
+        {
+            flickerDepth = depth;
+            dropoutInterval = interval;
+            nextDropout = Time.time + Random.Range(interval.x, interval.y);
+        }
+
         /// <summary>잠깐 불을 끈다 (놀래키는 연출용).</summary>
         public void ForceDropout(float seconds) => dropoutEnd = Mathf.Max(dropoutEnd, Time.time + seconds);
 

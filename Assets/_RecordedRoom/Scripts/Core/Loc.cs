@@ -57,16 +57,27 @@ namespace RecordedRoom
 
         static readonly Dictionary<string, (string en, string ko)> Table = new Dictionary<string, (string en, string ko)>
         {
-            ["intro.title"] = ("NIGHT 1 — UNIT 302", "첫째 밤 — 302호"),
-            ["intro.sub"] = ("The deceased lived here alone for eleven years.\nRecover what was left behind.",
-                             "고인은 이곳에서 11년을 혼자 살았다.\n남겨진 것을 수습하자."),
+            ["intro.title"] = ("NIGHT {0} — UNIT {1}", "{0}번째 밤 — {1}호"),
+            ["intro.sub.1"] = ("The deceased lived here alone for eleven years.\nRecover what was left behind.",
+                               "고인은 이곳에서 11년을 혼자 살았다.\n남겨진 것을 수습하자."),
+            ["intro.sub.2"] = ("Neighbours said the radio played every night. Nobody lived there.\nRecover what was left behind.",
+                               "이웃들은 밤마다 라디오 소리가 났다고 했다. 그 집엔 아무도 살지 않았다.\n남겨진 것을 수습하자."),
+            ["intro.sub.3"] = ("The family moved out in a single night and never came back.\nRecover what was left behind.",
+                               "가족은 하룻밤 만에 이사를 갔고, 다시 돌아오지 않았다.\n남겨진 것을 수습하자."),
+            ["intro.sub.4"] = ("Every tenant of this unit left a cassette behind.\nRecover what was left behind.",
+                               "이 집의 세입자들은 모두 카세트테이프를 남기고 떠났다.\n남겨진 것을 수습하자."),
+            ["intro.sub.5"] = ("The last job. The address is the one on every tape.\nRecover what was left behind.",
+                               "마지막 의뢰. 주소는 모든 테이프에 적혀 있던 그 집이다.\n남겨진 것을 수습하자."),
+
             ["objective"] = ("Keepsakes recovered   {0} / {1}", "유품 수습   {0} / {1}"),
             ["keepsake.prompt"] = ("[E] Recover the {0}", "[E] {0} 수습하기"),
             ["keepsake.collected"] = ("Recovered: {0}.", "{0}을(를) 수습했다."),
             ["keepsake.all"] = ("Everything is recovered. Head for the front door.", "모든 유품을 수습했다. 현관으로 나가자."),
-            ["item.photoalbum"] = ("old photo album", "낡은 사진첩"),
-            ["item.watch"] = ("stopped wristwatch", "멈춘 손목시계"),
-            ["item.tape"] = ("unlabeled cassette", "이름 없는 테이프"),
+            ["item.photo"] = ("framed family photo", "가족사진 액자"),
+            ["item.diary"] = ("handwritten notebook", "손으로 쓴 공책"),
+            ["item.clock"] = ("mantel clock", "탁상시계"),
+            ["item.watch"] = ("stopped pocket watch", "멈춘 회중시계"),
+            ["item.tape"] = ("old cassette player", "낡은 카세트 플레이어"),
 
             ["exit.ready"] = ("[E] Leave the apartment", "[E] 집을 나간다"),
             ["exit.locked"] = ("Not finished here yet.", "아직 정리가 끝나지 않았다."),
@@ -74,8 +85,10 @@ namespace RecordedRoom
             ["end.caught"] = ("CAUGHT", "붙잡혔다"),
             ["end.caught.sub"] = ("[Enter] Try again", "[Enter] 다시 시작"),
             ["end.win"] = ("JOB COMPLETE", "정리 완료"),
-            ["end.win.sub"] = ("Every keepsake in this home has been recovered.\n[Enter] Play again",
-                               "이 집의 유품을 모두 수습했다.\n[Enter] 다시 시작"),
+            ["end.win.sub"] = ("Every keepsake in this home has been recovered.\n[Enter] Next night",
+                               "이 집의 유품을 모두 수습했다.\n[Enter] 다음 밤으로"),
+            ["end.final.sub"] = ("You survived every night. Thank you for playing this prototype.\n[Enter] Play again",
+                                 "모든 밤을 버텨냈다. 시제품을 플레이해 주셔서 감사합니다.\n[Enter] 다시 시작"),
 
             ["rec.empty"] = ("RECORDER   [R] Record", "녹음기   [R] 녹음 시작"),
             ["rec.idle"] = ("RECORDER   Tape {0:0.0}s   [Q] Play   [R] New recording", "녹음기   테이프 {0:0.0}초   [Q] 재생   [R] 새로 녹음"),
@@ -95,6 +108,7 @@ namespace RecordedRoom
             ["cap.itsComing"] = ("[IT'S COMING]", "[그것이 온다]"),
             ["cap.somethingThere"] = ("[something is standing there]", "[무언가 서 있다]"),
             ["cap.yourBreath"] = ("[your breathing]", "[내 숨소리]"),
+            ["cap.panting"] = ("[you are out of breath]", "[숨이 턱까지 찬다]"),
             ["cap.gasp"] = ("[you gasp for air]", "[숨을 몰아쉰다]"),
 
             ["hide.prompt"] = ("[E] Hide in the {0}", "[E] {0}에 숨기"),
@@ -123,15 +137,15 @@ namespace RecordedRoom
 
             ["pause.title"] = ("PAUSED", "일시정지"),
             ["pause.body"] = (
-                "[W] [A] [S] [D]    Move\n[Mouse]    Look\n[Shift]    Run — loud, uses stamina\n[Ctrl]    Crouch — quiet\n[F]    Flashlight\n" +
+                "[W] [A] [S] [D]    Move\n[Mouse]    Look\n[Shift]    Run — loud, uses stamina\n[Ctrl]    Crouch — quiet\n[Right mouse]    Look back while running\n[F]    Flashlight\n" +
                 "[E]    Pick up  /  Hide  /  Get out\n[R]    Record (start / stop)\n[Q]    Play the tape\n[Space]    Hold your breath (while hiding)\n[F2]    한국어\n\n" +
                 "GOAL — Recover every keepsake, then leave through the front door.\n" +
                 "IT is invisible and blind. It comes to sounds. Record, then play the tape to see where it has been.",
-                "[W] [A] [S] [D]    이동\n[마우스]    둘러보기\n[Shift]    달리기 — 시끄러움, 체력 소모\n[Ctrl]    숙이기 — 조용함\n[F]    손전등\n" +
+                "[W] [A] [S] [D]    이동\n[마우스]    둘러보기\n[Shift]    달리기 — 시끄러움, 체력 소모\n[Ctrl]    숙이기 — 조용함\n[마우스 오른쪽]    달리며 뒤돌아보기\n[F]    손전등\n" +
                 "[E]    줍기  /  숨기  /  나가기\n[R]    녹음 (시작 / 정지)\n[Q]    녹음 재생\n[Space]    숨 참기 (숨어 있을 때)\n[F2]    English\n\n" +
                 "목표 — 유품을 모두 수습하고 현관으로 나가기.\n" +
                 "'그것'은 보이지 않고 눈도 없다. 소리가 난 곳으로 온다. 녹음한 뒤 재생하면 그것이 있던 곳이 보인다."),
-            ["pause.footer"] = ("[Esc] Resume        [Enter] Restart", "[Esc] 계속하기        [Enter] 처음부터"),
+            ["pause.footer"] = ("[Esc] Resume        [T] Show the tutorial again        [Enter] Restart", "[Esc] 계속하기        [T] 튜토리얼 다시 보기        [Enter] 처음부터"),
             ["debug.on"] = ("DEBUG — cursor free  [Ctrl+M]", "디버그 — 마우스 해제  [Ctrl+M]"),
         };
     }

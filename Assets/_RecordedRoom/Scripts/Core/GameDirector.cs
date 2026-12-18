@@ -3,6 +3,7 @@ using RecordedRoom.Audio;
 using RecordedRoom.Gameplay;
 using RecordedRoom.Player;
 using RecordedRoom.UI;
+using RecordedRoom.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -19,6 +20,7 @@ namespace RecordedRoom
         [Header("소리")]
         [SerializeField] float roomToneVolume = 0.22f;
         [SerializeField] float heartbeatMaxVolume = 0.8f;
+        [SerializeField] float chaseMusicVolume = 0.55f;
 
         [Header("연출")]
         [SerializeField] float introSeconds = 4.5f;
@@ -41,6 +43,8 @@ namespace RecordedRoom
         DreadEffect dread;
         Presence[] presences;
         AudioSource heartbeat;
+        AudioSource chaseMusic;
+        int night = 1;
         int total;
         int collected;
         float heartbeatCaptionTimer;
@@ -86,10 +90,20 @@ namespace RecordedRoom
             dread = FindFirstObjectByType<DreadEffect>();
             presences = FindObjectsByType<Presence>(FindObjectsSortMode.None);
             total = FindObjectsByType<Keepsake>(FindObjectsSortMode.None).Length;
+            var generator = FindFirstObjectByType<ApartmentGenerator>();
+            int unit = 302;
+            if (generator)
+            {
+                night = generator.Night;
+                unit = generator.UnitNumber;
+            }
+            foreach (var p in presences) p.ApplyNight(night);
 
             MakeSource(ProcAudio.RoomTone, true, roomToneVolume).Play();
             heartbeat = MakeSource(ProcAudio.Heartbeat, true, 0f);
             heartbeat.Play();
+            chaseMusic = MakeSource(ProcAudio.ChaseLoop, true, 0f);
+            chaseMusic.Play();
 
             LockCursor(true);
             UpdateObjective();
@@ -98,7 +112,7 @@ namespace RecordedRoom
             // 도입: 검은 화면에 장소 소개 → 서서히 밝아짐
             phase = Phase.Intro;
             player.InputEnabled = false;
-            hud.ShowIntro(Loc.T("intro.title"), Loc.T("intro.sub"), introSeconds);
+            hud.ShowIntro(string.Format(Loc.T("intro.title"), night, unit), Loc.T("intro.sub." + Mathf.Clamp(night, 1, 5)), introSeconds);
             yield return new WaitForSeconds(introSeconds);
             if (phase != Phase.Intro) yield break;
             phase = Phase.Playing;
@@ -125,6 +139,11 @@ namespace RecordedRoom
             if (paused)
             {
                 if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) Restart();
+                if (kb != null && kb.tKey.wasPressedThisFrame)
+                {
+                    SetPaused(false);
+                    tutorial.Replay();
+                }
                 return;
             }
             if (!debugCursor && mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) LockCursor(true);
@@ -186,6 +205,7 @@ namespace RecordedRoom
 
             float dt = Time.deltaTime;
             heartbeat.volume = Mathf.MoveTowards(heartbeat.volume, hunted || closeness > 0.5f ? heartbeatMaxVolume : 0f, dt * 0.8f);
+            chaseMusic.volume = Mathf.MoveTowards(chaseMusic.volume, hunted ? chaseMusicVolume : 0f, dt * (hunted ? 2f : 0.25f));
             heartbeatCaptionTimer -= dt;
             if ((hunted || closeness > 0.5f) && heartbeatCaptionTimer <= 0f)
             {
@@ -198,6 +218,7 @@ namespace RecordedRoom
         {
             if (phase != Phase.Playing) return;
             scares.Jolt(1f);
+            scares.KillLightsNear(presence.transform.position, 9f, 1.6f);
             CaptionBus.Show("cap.itsComing", presence.transform.position, CaptionStyle.Live);
         }
 
@@ -251,7 +272,9 @@ namespace RecordedRoom
             phase = Phase.Won;
             EndRun();
             if (dread) dread.SetTarget(0f);
-            hud.ShowEnd(Loc.T("end.win"), Loc.T("end.win.sub"), 1.5f);
+            bool last = night >= NightProgress.MaxNight;
+            if (last) NightProgress.Reset(); else NightProgress.Advance();
+            hud.ShowEnd(Loc.T("end.win"), Loc.T(last ? "end.final.sub" : "end.win.sub"), 1.5f);
             Debug.Log($"{LogTag} 승리");
         }
 
@@ -262,6 +285,7 @@ namespace RecordedRoom
             recorder.enabled = false;
             foreach (var p in presences) p.Freeze();
             heartbeat.Stop();
+            chaseMusic.Stop();
             hud.SetPrompt(null);
             hud.SetHiding(false, 1f, false);
             hud.SetStamina(1f);

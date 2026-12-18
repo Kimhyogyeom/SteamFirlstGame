@@ -1,0 +1,56 @@
+# Poly Haven assets
+
+All assets in this folder are from https://polyhaven.com and licensed CC0 (public domain).
+
+- https://polyhaven.com/a/decrepit_wallpaper
+- https://polyhaven.com/a/worn_plaster_wall
+- https://polyhaven.com/a/peeling_painted_wall
+- https://polyhaven.com/a/old_wood_floor
+- https://polyhaven.com/a/laminate_floor_02
+- https://polyhaven.com/a/dirty_tiles
+- https://polyhaven.com/a/ceiling_interior
+- https://polyhaven.com/a/Sofa_01
+- https://polyhaven.com/a/ArmChair_01
+- https://polyhaven.com/a/CoffeeTable_01
+- https://polyhaven.com/a/vintage_cabinet_01
+- https://polyhaven.com/a/wooden_bookshelf_worn
+- https://polyhaven.com/a/old_bed_frame
+- https://polyhaven.com/a/ClassicNightstand_01
+- https://polyhaven.com/a/painted_wooden_cabinet_02
+- https://polyhaven.com/a/painted_wooden_cabinet
+- https://polyhaven.com/a/drawer_cabinet
+- https://polyhaven.com/a/vintage_wooden_drawer_01
+- https://polyhaven.com/a/WoodenTable_01
+- https://polyhaven.com/a/steel_frame_shelves_01
+- https://polyhaven.com/a/steel_frame_shelves_02
+- https://polyhaven.com/a/Television_01
+- https://polyhaven.com/a/television_02
+- https://polyhaven.com/a/vintage_microwave
+- https://polyhaven.com/a/electric_stove
+- https://polyhaven.com/a/vintage_electric_kettle
+- https://polyhaven.com/a/boombox
+- https://polyhaven.com/a/standing_picture_frame_01
+- https://polyhaven.com/a/standing_picture_frame_02
+- https://polyhaven.com/a/hanging_picture_frame_01
+- https://polyhaven.com/a/hanging_picture_frame_02
+- https://polyhaven.com/a/wall_clock
+- https://polyhaven.com/a/vintage_telephone_wall_clock
+- https://polyhaven.com/a/mantel_clock_01
+- https://polyhaven.com/a/alarm_clock_01
+- https://polyhaven.com/a/vintage_suitcase
+- https://polyhaven.com/a/cardboard_box_01
+- https://polyhaven.com/a/plastic_crate_01
+- https://polyhaven.com/a/trashbag
+- https://polyhaven.com/a/wheelchair_01
+- https://polyhaven.com/a/vintage_crutches_01
+- https://polyhaven.com/a/korean_fire_extinguisher_01
+- https://polyhaven.com/a/pull_chain_light_socket
+- https://polyhaven.com/a/lightbulb_01
+- https://polyhaven.com/a/binder_notebook
+- https://polyhaven.com/a/plastic_broom
+- https://polyhaven.com/a/dustpan
+- https://polyhaven.com/a/tea_set_01
+- https://polyhaven.com/a/vintage_pocket_watch
+- https://polyhaven.com/a/cassette_player
+- https://polyhaven.com/a/portable_cassette_player
+- https://polyhaven.com/a/vintage_flashlight

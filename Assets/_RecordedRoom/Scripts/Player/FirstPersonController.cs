@@ -35,6 +35,9 @@ namespace RecordedRoom.Player
         [SerializeField] float hiddenYawLimit = 35f;
         [SerializeField] float hiddenPitchLimit = 20f;
 
+        [Header("뒤돌아보기 (마우스 오른쪽)")]
+        [SerializeField] float lookBackSpeed = 8f;
+
         [Header("카메라 연출")]
         [SerializeField] float bobAmplitude = 0.035f;
         [SerializeField] float bobFrequency = 5.5f;
@@ -54,10 +57,14 @@ namespace RecordedRoom.Player
         float bobWeight;
         float stamina = 1f;
         bool exhausted;
+        float lookBack;
+        AudioSource pantSource;
 
         public bool InputEnabled { get; set; } = true;
         public bool IsHidden => hidingSpot != null;
         public float Stamina01 => stamina;
+        public bool IsSprinting { get; private set; }
+        public bool IsExhausted => exhausted;
 
         /// <summary>0~1. 공포 상황에서 카메라를 미세하게 떨게 한다.</summary>
         public float Shake { get; set; }
@@ -68,6 +75,12 @@ namespace RecordedRoom.Player
             stepSource = gameObject.AddComponent<AudioSource>();
             stepSource.playOnAwake = false;
             stepSource.spatialBlend = 0f;
+            pantSource = gameObject.AddComponent<AudioSource>();
+            pantSource.clip = ProcAudio.Pant;
+            pantSource.loop = true;
+            pantSource.playOnAwake = false;
+            pantSource.spatialBlend = 0f;
+            pantSource.volume = 0f;
         }
 
         void Update()
@@ -95,6 +108,9 @@ namespace RecordedRoom.Player
 
             bool crouch = kb.leftCtrlKey.isPressed || kb.cKey.isPressed;
             bool sprint = !crouch && !exhausted && kb.leftShiftKey.isPressed && input.y > 0f;
+            IsSprinting = sprint && input.sqrMagnitude > 0.01f;
+            lookBack = Mathf.MoveTowards(lookBack, mouse.rightButton.isPressed ? 1f : 0f, dt * lookBackSpeed);
+            UpdatePanting(dt);
             UpdateStamina(dt, sprint);
             float speed = crouch ? crouchSpeed : sprint ? sprintSpeed : walkSpeed;
 
@@ -109,6 +125,23 @@ namespace RecordedRoom.Player
 
             UpdateFootsteps(dt, sprint, crouch);
             UpdateCamera(dt, speed / walkSpeed);
+        }
+
+        // 체력이 바닥나면 헐떡인다 (소리 + 자막)
+        float pantCaptionTimer;
+
+        void UpdatePanting(float dt)
+        {
+            float target = exhausted ? 0.6f : stamina < 0.4f ? (0.4f - stamina) : 0f;
+            pantSource.volume = Mathf.MoveTowards(pantSource.volume, target, dt);
+            if (pantSource.volume > 0.01f && !pantSource.isPlaying) pantSource.Play();
+            else if (pantSource.volume <= 0.01f && pantSource.isPlaying) pantSource.Stop();
+            pantCaptionTimer -= dt;
+            if (exhausted && pantCaptionTimer <= 0f)
+            {
+                pantCaptionTimer = 3f;
+                CaptionBus.Show("cap.panting", transform.position, CaptionStyle.Live);
+            }
         }
 
         void UpdateStamina(float dt, bool sprinting)
@@ -169,6 +202,7 @@ namespace RecordedRoom.Player
         /// <summary>시점을 한 점으로 돌린다 (잡힐 때 연출). blend 0~1.</summary>
         public void LookToward(Vector3 point, float blend)
         {
+            lookBack = 0f;
             Vector3 dir = point - cameraPivot.position;
             Vector3 flat = new Vector3(dir.x, 0f, dir.z);
             if (flat.sqrMagnitude < 0.0001f) return;
@@ -219,7 +253,9 @@ namespace RecordedRoom.Player
             float t = Time.time * 18f;
             float shakePitch = (Mathf.PerlinNoise(t, 0.1f) - 0.5f) * 2f * Shake * shakeDegrees;
             float shakeRoll = (Mathf.PerlinNoise(0.7f, t) - 0.5f) * 2f * Shake * shakeDegrees;
-            cameraPivot.localEulerAngles = new Vector3(pitch + shakePitch, 0f, shakeRoll);
+            // 뒤돌아볼 때는 고개만 돌리고 몸은 앞으로 달린다
+            float backYaw = Mathf.SmoothStep(0f, 170f, lookBack);
+            cameraPivot.localEulerAngles = new Vector3(pitch * (1f - lookBack * 0.6f) + shakePitch, backYaw, shakeRoll);
         }
     }
 }
