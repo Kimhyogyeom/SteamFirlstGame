@@ -1,0 +1,41 @@
+using UnityEngine;
+
+namespace RecordedRoom.Gameplay
+{
+    /// <summary>낡은 형광등처럼 불규칙하게 깜빡인다.</summary>
+    [RequireComponent(typeof(Light))]
+    public class FlickerLight : MonoBehaviour
+    {
+        [SerializeField] float flickerSpeed = 7f;
+        [Range(0f, 1f)] [SerializeField] float flickerDepth = 0.35f;
+        [SerializeField] Vector2 dropoutInterval = new Vector2(4f, 12f);
+        [SerializeField] float dropoutDuration = 0.15f;
+
+        Light lamp;
+        float baseIntensity;
+        float seed;
+        float nextDropout;
+        float dropoutEnd;
+
+        void Awake()
+        {
+            lamp = GetComponent<Light>();
+            baseIntensity = lamp.intensity;
+            seed = Random.value * 100f;
+            nextDropout = Time.time + Random.Range(dropoutInterval.x, dropoutInterval.y);
+        }
+
+        void Update()
+        {
+            float now = Time.time;
+            float intensity = baseIntensity * Mathf.Lerp(1f - flickerDepth, 1f, Mathf.PerlinNoise(seed, now * flickerSpeed));
+            if (now >= nextDropout)
+            {
+                dropoutEnd = now + dropoutDuration;
+                nextDropout = now + Random.Range(dropoutInterval.x, dropoutInterval.y);
+            }
+            if (now < dropoutEnd) intensity *= 0.1f;
+            lamp.intensity = intensity;
+        }
+    }
+}
