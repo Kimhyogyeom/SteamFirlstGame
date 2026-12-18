@@ -13,7 +13,6 @@ namespace RecordedRoom.Gameplay
         [SerializeField] Color ringColor = new Color(0.7f, 0.88f, 1f, 0.95f);
         [SerializeField] Color ghostColor = new Color(0.75f, 0.88f, 1f, 0.32f);
         [SerializeField] Color footprintColor = new Color(0.6f, 0.8f, 1f, 0.55f);
-        [SerializeField] Color deathColor = new Color(0f, 0f, 0f, 0.97f);
         [SerializeField] float footprintSeconds = 8f;
         [SerializeField] LayerMask floorMask = ~0;
 
@@ -68,8 +67,6 @@ namespace RecordedRoom.Gameplay
                     break;
             }
         }
-
-        public void ShowDeathSilhouette(Vector3 floorPos) => Get().PlayGhost(floorPos + Vector3.up * 0.9f, deathColor, 3f, 0.15f);
 
         Vector3 ToFloor(Vector3 p)
         {

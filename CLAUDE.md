@@ -11,10 +11,13 @@
 - 플레이어는 유품정리사. 밤에 집에 들어가 유품을 수습하고 나간다.
 - 핵심 장치: 녹음기. R로 녹음하면 주변 기척이 위치와 함께 기록되고, Q로 재생하면 그 소리가 원래 자리에서 다시 들린다. 재생 소리는 "그것"도 듣는다.
 - "그것"(Presence): 보이지 않고 눈이 없다. 소리(NoiseBus)를 듣고 다가오고, 아주 가까우면 기척으로 추적한다.
+- 도망: 달리기 체력, 옷장·벽장·찬장(HidingSpot)에 숨기, 숨은 동안 Space로 숨 참기(BreathControl). 놀래키기는 ScareDirector.
+- 디버그: 에디터·개발 빌드에서 Ctrl+M → 마우스 해제 + 그것 상태 표시.
 - 목표 구조: 매일 밤 무작위 의뢰(방 조합), 귀신 여러 종, 장비 업그레이드, 여러 엔딩 → 플레이타임 6~15시간.
 
 ## 코드 구조
 - `Assets/_RecordedRoom/Scripts/` (asmdef `RecordedRoom`, 에디터는 `RecordedRoom.Editor`), namespace `RecordedRoom.*`, 로그 태그 `[RecordedRoom]`.
 - 시제품 씬은 메뉴 `RecordedRoom/Build Prototype Scene`으로 다시 만든다 (씬을 손으로 고쳤다면 재실행하면 덮어써짐).
 - UI 문구는 `Loc.cs` 번역표(영어 기본, 한국어). 새 문구는 키로 추가한다. 소리는 항상 자막(CaptionBus)과 화면 흔적(EchoVisualizer)으로도 보여준다 (스피커 없이도 플레이 가능해야 함).
+- 질감은 `ProceduralTextures`가 코드로 그린 임시 PNG(메뉴 `RecordedRoom/Regenerate Textures`). 실제 3D 에셋 도입 여부는 사용자 결정 대기.
 - 효과음은 지금 `ProcAudio`가 코드로 만든 임시 소리. 출시 전 실제 녹음으로 교체.

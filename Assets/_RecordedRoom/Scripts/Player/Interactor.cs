@@ -23,7 +23,7 @@ namespace RecordedRoom.Player
 
         void Update()
         {
-            if (!controller.InputEnabled)
+            if (!controller.InputEnabled || controller.IsHidden)
             {
                 current = null;
                 lastCollider = null;

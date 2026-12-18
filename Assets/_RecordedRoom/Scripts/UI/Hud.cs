@@ -28,6 +28,12 @@ namespace RecordedRoom.UI
         Font font;
         Text objective, recorderText, prompt, hint, bigTitle, bigSub;
         Image fade;
+        Image flash;
+        GameObject slats;
+        RectTransform staminaFill, breathFill;
+        Image breathFillImage;
+        GameObject staminaBar, breathBar;
+        Text debugText;
         Transform listener;
         string promptCache;
         int recorderKey = -1;
@@ -64,10 +70,35 @@ namespace RecordedRoom.UI
             for (int i = 0; i < CaptionSlots; i++)
                 captionTexts[i] = MakeText(root, new Vector2(0.5f, 0f), new Vector2(0f, 250f + i * 40f), 27, TextAnchor.LowerCenter, TapeCaptionColor);
 
+            // 옷장 틈으로 내다보는 느낌의 가로 판자
+            slats = new GameObject("Slats", typeof(RectTransform));
+            slats.transform.SetParent(root, false);
+            Stretch((RectTransform)slats.transform);
+            for (int i = 0; i < 9; i++)
+            {
+                var bar = MakeImage(slats.transform, "Slat", new Color(0.01f, 0.01f, 0.01f, 0.96f));
+                var rt = bar.rectTransform;
+                rt.anchorMin = new Vector2(0f, i / 9f);
+                rt.anchorMax = new Vector2(1f, i / 9f + 0.075f);
+                rt.sizeDelta = Vector2.zero;
+            }
+            slats.SetActive(false);
+            slats.transform.SetSiblingIndex(1); // 글자들보다 아래에 그린다
+
+            staminaBar = MakeBar(root, new Vector2(48f, 86f), new Color(0.85f, 0.85f, 0.8f, 0.8f), out staminaFill);
+            breathBar = MakeBar(root, new Vector2(0f, 0f), new Color(0.6f, 0.8f, 1f, 0.9f), out breathFill);
+            var breathRect = (RectTransform)breathBar.transform;
+            breathRect.anchorMin = breathRect.anchorMax = breathRect.pivot = new Vector2(0.5f, 0f);
+            breathRect.anchoredPosition = new Vector2(0f, 228f);
+            breathFillImage = breathFill.GetComponent<Image>();
+
+            debugText = MakeText(root, new Vector2(1f, 1f), new Vector2(-40f, -40f), 20, TextAnchor.UpperRight, new Color(0.4f, 1f, 0.5f));
+
+            flash = MakeImage(root, "Flash", new Color(1f, 1f, 1f, 0f));
+            Stretch(flash.rectTransform);
+
             fade = MakeImage(root, "Fade", new Color(0f, 0f, 0f, 0f));
-            fade.rectTransform.anchorMin = Vector2.zero;
-            fade.rectTransform.anchorMax = Vector2.one;
-            fade.rectTransform.sizeDelta = Vector2.zero;
+            Stretch(fade.rectTransform);
 
             bigTitle = MakeText(root, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), 64, TextAnchor.MiddleCenter, new Color(0.9f, 0.86f, 0.8f));
             bigSub = MakeText(root, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), 28, TextAnchor.MiddleCenter, IdleColor);
@@ -110,6 +141,13 @@ namespace RecordedRoom.UI
                 fade.color = c;
             }
 
+            if (flash.color.a > 0f)
+            {
+                var f = flash.color;
+                f.a = Mathf.MoveTowards(f.a, 0f, Time.deltaTime * 2.5f);
+                flash.color = f;
+            }
+
             UpdateCaptionFade(now);
         }
 
@@ -129,6 +167,32 @@ namespace RecordedRoom.UI
             hint.text = text;
             hintUntil = Time.time + seconds;
         }
+
+        public void Flash(float alpha)
+        {
+            var f = flash.color;
+            f.a = Mathf.Max(f.a, alpha);
+            flash.color = f;
+        }
+
+        public void SetStamina(float value)
+        {
+            bool show = value < 0.99f;
+            if (staminaBar.activeSelf != show) staminaBar.SetActive(show);
+            if (show) staminaFill.anchorMax = new Vector2(value, 1f);
+        }
+
+        public void SetHiding(bool hidden, float breath01, bool holding)
+        {
+            if (slats.activeSelf != hidden) slats.SetActive(hidden);
+            if (breathBar.activeSelf != hidden) breathBar.SetActive(hidden);
+            if (!hidden) return;
+            breathFill.anchorMax = new Vector2(breath01, 1f);
+            breathFillImage.color = holding ? new Color(0.6f, 0.8f, 1f, 0.95f) : new Color(0.6f, 0.8f, 1f, 0.45f);
+        }
+
+        /// <summary>null이면 숨긴다.</summary>
+        public void SetDebugText(string text) => debugText.text = text ?? string.Empty;
 
         public void ShowIntro(string title, string sub, float seconds)
         {
@@ -263,6 +327,29 @@ namespace RecordedRoom.UI
             t.text = string.Empty;
             go.GetComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.85f);
             return t;
+        }
+
+        static void Stretch(RectTransform rt)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.sizeDelta = Vector2.zero;
+        }
+
+        static GameObject MakeBar(Transform parent, Vector2 position, Color fillColor, out RectTransform fill)
+        {
+            var bg = MakeImage(parent, "Bar", new Color(0f, 0f, 0f, 0.5f));
+            var rt = bg.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = Vector2.zero;
+            rt.anchoredPosition = position;
+            rt.sizeDelta = new Vector2(260f, 8f);
+            var f = MakeImage(bg.transform, "Fill", fillColor);
+            fill = f.rectTransform;
+            fill.anchorMin = Vector2.zero;
+            fill.anchorMax = Vector2.one;
+            fill.sizeDelta = Vector2.zero;
+            bg.gameObject.SetActive(false);
+            return bg.gameObject;
         }
 
         static Image MakeImage(Transform parent, string name, Color color)

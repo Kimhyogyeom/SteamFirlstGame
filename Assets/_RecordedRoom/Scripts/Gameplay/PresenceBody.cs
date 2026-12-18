@@ -1,0 +1,53 @@
+using UnityEngine;
+
+namespace RecordedRoom.Gameplay
+{
+    /// <summary>그것의 모습. 평소엔 보이지 않고, 쫓아올 때와 놀래키는 순간에만 드러난다.</summary>
+    public class PresenceBody : MonoBehaviour
+    {
+        [SerializeField] Transform leftArm;
+        [SerializeField] Transform rightArm;
+        [SerializeField] Transform head;
+        [SerializeField] Vector2 twitchInterval = new Vector2(0.3f, 2.2f);
+
+        Renderer[] renderers;
+        Quaternion headBase;
+        float twitchTimer;
+        bool visible = true;
+
+        public bool IsVisible => visible;
+
+        void Awake()
+        {
+            renderers = GetComponentsInChildren<Renderer>(true);
+            headBase = head.localRotation;
+            SetVisible(false);
+        }
+
+        public void SetVisible(bool value)
+        {
+            if (value == visible) return;
+            visible = value;
+            foreach (var r in renderers) r.enabled = value;
+        }
+
+        /// <summary>speed01: 0 서 있음 ~ 1 전력으로 달림.</summary>
+        public void Animate(float speed01)
+        {
+            if (!visible) return;
+            float t = Time.time;
+            float sway = Mathf.Sin(t * (3f + speed01 * 7f)) * (6f + speed01 * 40f);
+            leftArm.localRotation = Quaternion.Euler(sway, 0f, 6f);
+            rightArm.localRotation = Quaternion.Euler(-sway, 0f, -6f);
+            transform.localRotation = Quaternion.Euler(speed01 * 20f, 0f, 0f);
+
+            // 고개를 불규칙하게 꺾는다
+            twitchTimer -= Time.deltaTime;
+            if (twitchTimer <= 0f)
+            {
+                twitchTimer = Random.Range(twitchInterval.x, twitchInterval.y);
+                head.localRotation = headBase * Quaternion.Euler(Random.Range(-25f, 25f), Random.Range(-40f, 40f), Random.Range(-35f, 35f));
+            }
+        }
+    }
+}

@@ -6,13 +6,15 @@ using UnityEngine.AI;
 namespace RecordedRoom.Gameplay
 {
     /// <summary>
-    /// "그것". 보이지 않고 눈이 없다. 소리를 듣고 다가오며, 아주 가까우면 기척으로 알아챈다.
-    /// 실시간으로는 거의 들리지 않고, 녹음기로만 움직임을 확인할 수 있다.
+    /// "그것". 눈이 없고 평소엔 보이지 않는다. 소리를 듣고 다가오며, 아주 가까우면 기척으로 알아챈다.
+    /// 쫓아올 때만 모습이 드러난다. 숨어 있는 플레이어는 숨소리를 들어야만 찾아낸다.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent))]
     public class Presence : MonoBehaviour
     {
         enum State { Idle, Wander, Investigate, Hunt }
+
+        [SerializeField] PresenceBody body;
 
         [Header("이동 속도")]
         [SerializeField] float wanderSpeed = 0.8f;
@@ -23,10 +25,14 @@ namespace RecordedRoom.Gameplay
         [Tooltip("이 거리 안에 들어오면 소리 없이도 알아챈다")]
         [SerializeField] float senseRadius = 1.8f;
         [SerializeField] float killRadius = 0.85f;
+        [Tooltip("숨은 플레이어를 숨소리로 찾아내는 거리")]
+        [SerializeField] float findHiddenRadius = 1.4f;
         [Tooltip("추적 중 이 거리 안이면 계속 따라온다")]
         [SerializeField] float huntTrackRadius = 4f;
         [SerializeField] float loseTrackSeconds = 3f;
         [SerializeField] Vector2 idleSeconds = new Vector2(2f, 6f);
+        [Tooltip("추적 중 모습이 보이는 거리")]
+        [SerializeField] float visibleRange = 9f;
 
         [Header("기척 (녹음기에 담기는 소리)")]
         [SerializeField] float wanderStepInterval = 0.62f;
@@ -37,7 +43,7 @@ namespace RecordedRoom.Gameplay
         [SerializeField] float nearBreathRange = 3.5f;
 
         NavMeshAgent agent;
-        Transform player;
+        FirstPersonController player;
         WanderPoint[] points;
         AudioSource nearBreath;
         State state;
@@ -54,6 +60,7 @@ namespace RecordedRoom.Gameplay
 
         public bool IsHunting => state == State.Hunt && !frozen;
         public float DistanceToPlayer { get; private set; } = float.MaxValue;
+        public string DebugState => frozen ? "Frozen" : state.ToString();
 
         void Awake()
         {
@@ -74,8 +81,7 @@ namespace RecordedRoom.Gameplay
 
         void Start()
         {
-            var fp = FindFirstObjectByType<FirstPersonController>();
-            if (fp) player = fp.transform;
+            player = FindFirstObjectByType<FirstPersonController>();
             points = FindObjectsByType<WanderPoint>(FindObjectsSortMode.None);
             breathTimer = Rand(breathInterval);
             whisperTimer = Rand(whisperInterval);
@@ -97,19 +103,23 @@ namespace RecordedRoom.Gameplay
             if (frozen || !player) return;
             float dt = Time.deltaTime;
 
-            Vector3 toPlayer = player.position - transform.position;
+            Vector3 toPlayer = player.transform.position - transform.position;
             toPlayer.y = 0f;
             float dist = toPlayer.magnitude;
             DistanceToPlayer = dist;
 
-            if (dist < killRadius)
+            if (player.IsHidden)
             {
-                Freeze();
-                if (GameDirector.Instance) GameDirector.Instance.OnCaught(this);
-                return;
+                // 숨은 사람은 숨소리가 바로 옆에서 들렸을 때만 찾아낸다
+                bool heardBreath = Time.time - lastHeardTime < 1.5f
+                                   && (lastHeard - player.transform.position).sqrMagnitude < 1.5f;
+                if (dist < findHiddenRadius && heardBreath) { Catch(); return; }
             }
-
-            if (dist < senseRadius && state != State.Hunt) Enter(State.Hunt);
+            else
+            {
+                if (dist < killRadius) { Catch(); return; }
+                if (dist < senseRadius && state != State.Hunt) Enter(State.Hunt);
+            }
 
             switch (state)
             {
@@ -126,29 +136,37 @@ namespace RecordedRoom.Gameplay
                     break;
             }
 
+            UpdateBody(dist);
             UpdateSounds(dt, dist);
+        }
+
+        void Catch()
+        {
+            Freeze();
+            if (GameDirector.Instance) GameDirector.Instance.OnCaught(this);
         }
 
         bool Arrived() => !agent.pathPending && agent.remainingDistance <= agent.stoppingDistance + 0.3f;
 
         void UpdateHunt(float dist, float dt)
         {
-            bool heardRecently = Time.time - lastHeardTime < 0.6f;
-            if (dist < huntTrackRadius || heardRecently) lastTrackTime = Time.time;
+            bool canTrack = !player.IsHidden && dist < huntTrackRadius;
+            if (canTrack || Time.time - lastHeardTime < 0.6f) lastTrackTime = Time.time;
 
             repathTimer -= dt;
             if (repathTimer <= 0f)
             {
                 repathTimer = 0.2f;
-                agent.SetDestination(dist < huntTrackRadius ? player.position : lastHeard);
+                agent.SetDestination(canTrack ? player.transform.position : lastHeard);
             }
 
-            // 조용히 멀어지면 마지막으로 들은 곳을 뒤지러 간다
+            // 조용히 멀어지거나 숨으면 마지막으로 들은 곳을 뒤지러 간다
             if (Time.time - lastTrackTime > loseTrackSeconds) Enter(State.Investigate);
         }
 
         void Enter(State next)
         {
+            bool startedHunt = next == State.Hunt && state != State.Hunt;
             state = next;
             switch (next)
             {
@@ -170,6 +188,16 @@ namespace RecordedRoom.Gameplay
                     repathTimer = 0f;
                     break;
             }
+            if (startedHunt && GameDirector.Instance) GameDirector.Instance.OnHuntStarted(this);
+        }
+
+        void UpdateBody(float dist)
+        {
+            if (!body) return;
+            // 추적 중 가까우면 모습이 드러나고, 가끔 깜빡이며 사라진다
+            bool show = state == State.Hunt && dist < visibleRange && Random.value > 0.06f;
+            body.SetVisible(show);
+            body.Animate(Mathf.Clamp01(agent.velocity.magnitude / huntSpeed));
         }
 
         void UpdateSounds(float dt, float dist)
@@ -217,7 +245,20 @@ namespace RecordedRoom.Gameplay
         {
             frozen = true;
             if (agent.isOnNavMesh) agent.isStopped = true;
+            agent.enabled = false;
             nearBreath.Stop();
+        }
+
+        /// <summary>잡는 순간: 눈앞에 모습을 드러낸다.</summary>
+        public void RevealAt(Vector3 position, Vector3 lookAt)
+        {
+            transform.position = position;
+            Vector3 dir = lookAt - position;
+            dir.y = 0f;
+            if (dir.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(dir);
+            if (!body) return;
+            body.SetVisible(true);
+            body.Animate(0f);
         }
 
         static float Rand(Vector2 range) => Random.Range(range.x, range.y);

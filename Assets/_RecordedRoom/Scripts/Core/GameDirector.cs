@@ -9,8 +9,8 @@ using UnityEngine.SceneManagement;
 
 namespace RecordedRoom
 {
-    /// <summary>한 판(의뢰 1건)의 진행: 도입 연출, 유품 수집, 승패, 재시작, 분위기.</summary>
-    [RequireComponent(typeof(Hud))]
+    /// <summary>한 판(의뢰 1건)의 진행: 도입 연출, 유품 수집, 긴장감, 승패, 재시작, 디버그.</summary>
+    [RequireComponent(typeof(Hud), typeof(ScareDirector))]
     public class GameDirector : MonoBehaviour
     {
         public const string LogTag = "[RecordedRoom]";
@@ -25,30 +25,41 @@ namespace RecordedRoom
         [SerializeField] float controlsHintSeconds = 14f;
         [Tooltip("이 거리 안으로 그것이 오면 화면이 일그러지기 시작한다 (m)")]
         [SerializeField] float dreadRange = 6f;
+        [Tooltip("이 개수째 유품을 주우면 등 뒤에 무언가가 선다")]
+        [SerializeField] int behindScareOnKeepsake = 2;
 
         public static GameDirector Instance { get; private set; }
 
         Hud hud;
+        ScareDirector scares;
         FirstPersonController player;
         TapeRecorder recorder;
         Interactor interactor;
         Flashlight flashlight;
-        EchoVisualizer visualizer;
+        BreathControl breath;
         DreadEffect dread;
         Presence[] presences;
         AudioSource heartbeat;
-        AudioSource oneShot;
         int total;
         int collected;
         float heartbeatCaptionTimer;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        float debugTextTimer;
+#endif
+        bool wasHidden;
+        bool debugCursor;
         Phase phase;
 
         public bool AllCollected => collected >= total;
+        public bool IsPlaying => phase == Phase.Playing;
+        public bool AnyHunting { get; private set; }
+        public float NearestPresenceDistance { get; private set; } = float.MaxValue;
 
         void Awake()
         {
             Instance = this;
             hud = GetComponent<Hud>();
+            scares = GetComponent<ScareDirector>();
         }
 
         void OnEnable() => Loc.Changed += OnLanguageChanged;
@@ -65,7 +76,7 @@ namespace RecordedRoom
             recorder = player.GetComponent<TapeRecorder>();
             interactor = player.GetComponent<Interactor>();
             flashlight = player.GetComponent<Flashlight>();
-            visualizer = player.GetComponent<EchoVisualizer>();
+            breath = player.GetComponent<BreathControl>();
             dread = FindFirstObjectByType<DreadEffect>();
             presences = FindObjectsByType<Presence>(FindObjectsSortMode.None);
             total = FindObjectsByType<Keepsake>(FindObjectsSortMode.None).Length;
@@ -73,7 +84,6 @@ namespace RecordedRoom
             MakeSource(ProcAudio.RoomTone, true, roomToneVolume).Play();
             heartbeat = MakeSource(ProcAudio.Heartbeat, true, 0f);
             heartbeat.Play();
-            oneShot = MakeSource(null, false, 1f);
 
             LockCursor(true);
             UpdateObjective();
@@ -96,6 +106,7 @@ namespace RecordedRoom
             var mouse = Mouse.current;
 
             if (kb != null && kb.f2Key.wasPressedThisFrame) Loc.Toggle();
+            UpdateDebug(kb);
 
             if (phase == Phase.Won || phase == Phase.Lost)
             {
@@ -104,44 +115,86 @@ namespace RecordedRoom
             }
 
             if (kb != null && kb.escapeKey.wasPressedThisFrame) LockCursor(false);
-            if (mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) LockCursor(true);
+            if (!debugCursor && mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) LockCursor(true);
             if (phase != Phase.Playing) return;
 
             hud.SetPrompt(interactor.CurrentPrompt);
             hud.UpdateRecorder(recorder);
+            hud.SetStamina(player.Stamina01);
+            hud.SetHiding(player.IsHidden, breath.Breath01, breath.Holding);
+            if (player.IsHidden && !wasHidden) hud.ShowHint(Loc.T("hide.hint"), 6f);
+            wasHidden = player.IsHidden;
             UpdateTension();
         }
+
+        // ---------- 디버그 (에디터·개발 빌드 전용) ----------
+
+        void UpdateDebug(Keyboard kb)
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (kb != null && kb.ctrlKey.isPressed && kb.mKey.wasPressedThisFrame)
+            {
+                debugCursor = !debugCursor;
+                LockCursor(!debugCursor);
+                if (!debugCursor) hud.SetDebugText(null);
+            }
+            if (!debugCursor) return;
+            debugTextTimer -= Time.unscaledDeltaTime;
+            if (debugTextTimer > 0f) return;
+            debugTextTimer = 0.25f;
+            var sb = new System.Text.StringBuilder(Loc.T("debug.on"));
+            foreach (var p in presences)
+                sb.Append('\n').Append(p.name).Append(": ").Append(p.DebugState).Append("  ").Append(p.DistanceToPlayer.ToString("0.0")).Append('m');
+            sb.Append("\nPhase: ").Append(phase).Append("  Hidden: ").Append(player.IsHidden);
+            hud.SetDebugText(sb.ToString());
+#endif
+        }
+
+        // ---------- 긴장감 ----------
 
         void UpdateTension()
         {
             bool hunted = false;
-            float closeness = 0f;
+            float nearest = float.MaxValue;
             foreach (var p in presences)
             {
                 hunted |= p.IsHunting;
-                closeness = Mathf.Max(closeness, Mathf.InverseLerp(dreadRange, 1.2f, p.DistanceToPlayer));
+                nearest = Mathf.Min(nearest, p.DistanceToPlayer);
             }
+            AnyHunting = hunted;
+            NearestPresenceDistance = nearest;
 
+            float closeness = Mathf.InverseLerp(dreadRange, 1.2f, nearest);
             float tension = hunted ? Mathf.Max(0.75f, closeness) : closeness * 0.7f;
             if (dread) dread.SetTarget(tension);
             flashlight.SetInterference(closeness);
             player.Shake = hunted ? 0.6f : closeness * 0.3f;
 
             float dt = Time.deltaTime;
-            heartbeat.volume = Mathf.MoveTowards(heartbeat.volume, hunted ? heartbeatMaxVolume : 0f, dt * 0.8f);
+            heartbeat.volume = Mathf.MoveTowards(heartbeat.volume, hunted || closeness > 0.5f ? heartbeatMaxVolume : 0f, dt * 0.8f);
             heartbeatCaptionTimer -= dt;
-            if (hunted && heartbeatCaptionTimer <= 0f)
+            if ((hunted || closeness > 0.5f) && heartbeatCaptionTimer <= 0f)
             {
                 heartbeatCaptionTimer = 3f;
                 CaptionBus.Show("cap.heartbeat", player.transform.position, CaptionStyle.Live);
             }
         }
 
+        public void OnHuntStarted(Presence presence)
+        {
+            if (phase != Phase.Playing) return;
+            scares.Jolt(1f);
+            CaptionBus.Show("cap.itsComing", presence.transform.position, CaptionStyle.Live);
+        }
+
+        // ---------- 진행 ----------
+
         public void CollectKeepsake(Keepsake keepsake)
         {
             collected++;
             UpdateObjective();
             hud.ShowHint(AllCollected ? Loc.T("keepsake.all") : string.Format(Loc.T("keepsake.collected"), keepsake.DisplayName), 4f);
+            if (collected == behindScareOnKeepsake) scares.ScheduleBehind(1.5f);
         }
 
         public void OnCaught(Presence presence)
@@ -149,30 +202,33 @@ namespace RecordedRoom
             if (phase != Phase.Playing) return;
             phase = Phase.Lost;
             EndRun();
-            StartCoroutine(CaughtSequence(presence.transform.position));
+            StartCoroutine(CaughtSequence(presence));
             Debug.Log($"{LogTag} 패배");
         }
 
-        IEnumerator CaughtSequence(Vector3 presencePos)
+        IEnumerator CaughtSequence(Presence presence)
         {
-            // 그것 쪽으로 고개가 돌아가고, 눈앞에 검은 형체가 나타난 뒤 암전
-            Vector3 eye = presencePos + Vector3.up * 1.6f;
-            Vector3 toward = presencePos - player.transform.position;
+            if (player.IsHidden) player.ExitHiding();
+
+            // 그것이 눈앞에 나타나고, 고개가 그쪽으로 꺾인 뒤 암전
+            Vector3 toward = presence.transform.position - player.transform.position;
             toward.y = 0f;
-            Vector3 silhouette = player.transform.position + toward.normalized * 0.75f;
-            visualizer.ShowDeathSilhouette(silhouette);
-            oneShot.PlayOneShot(ProcAudio.Sting);
+            if (toward.sqrMagnitude < 0.01f) toward = player.transform.forward;
+            Vector3 spot = player.transform.position + toward.normalized * 0.7f;
+            presence.RevealAt(spot, player.transform.position);
+            scares.Jolt(1f, true);
             if (dread) dread.SetTarget(1f);
             player.Shake = 1f;
 
-            for (float t = 0f; t < 0.35f; t += Time.deltaTime)
+            Vector3 face = spot + Vector3.up * 1.9f;
+            for (float t = 0f; t < 0.3f; t += Time.deltaTime)
             {
-                player.LookToward(eye, t / 0.35f);
+                player.LookToward(face, t / 0.3f);
                 yield return null;
             }
-            player.LookToward(eye, 1f);
-            yield return new WaitForSeconds(0.5f);
-            hud.ShowEnd(Loc.T("end.caught"), Loc.T("end.caught.sub"), 0.25f);
+            player.LookToward(face, 1f);
+            yield return new WaitForSeconds(0.6f);
+            hud.ShowEnd(Loc.T("end.caught"), Loc.T("end.caught.sub"), 0.2f);
         }
 
         public void Win()
@@ -193,6 +249,8 @@ namespace RecordedRoom
             foreach (var p in presences) p.Freeze();
             heartbeat.Stop();
             hud.SetPrompt(null);
+            hud.SetHiding(false, 1f, false);
+            hud.SetStamina(1f);
         }
 
         void OnLanguageChanged()

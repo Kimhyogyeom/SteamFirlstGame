@@ -61,12 +61,12 @@ namespace RecordedRoom
             ["intro.sub"] = ("The deceased lived here alone for eleven years.\nRecover what was left behind.",
                              "고인은 이곳에서 11년을 혼자 살았다.\n남겨진 것을 수습하자."),
             ["hint.controls"] = (
-                "[WASD] Move   [Shift] Run   [Ctrl] Crouch   [F] Flashlight   [E] Pick up   [F2] 한국어\n" +
+                "[WASD] Move   [Shift] Run (stamina)   [Ctrl] Crouch   [F] Flashlight   [E] Pick up   [F2] 한국어\n" +
                 "[R] Record   [Q] Play tape — the tape reveals where it has been.\n" +
-                "It has no eyes. It goes where it hears sound.",
+                "It has no eyes. It goes where it hears sound. Hide in wardrobes and closets.",
                 "[WASD] 이동   [Shift] 달리기   [Ctrl] 숙이기   [F] 손전등   [E] 줍기   [F2] English\n" +
                 "[R] 녹음   [Q] 테이프 재생 — 테이프를 들으면 그것이 어디 있었는지 알 수 있다.\n" +
-                "그것은 눈이 없다. 소리가 난 곳으로 온다."),
+                "그것은 눈이 없다. 소리가 난 곳으로 온다. 옷장이나 벽장에 숨을 수 있다."),
 
             ["objective"] = ("Keepsakes recovered   {0} / {1}", "유품 수습   {0} / {1}"),
             ["keepsake.prompt"] = ("[E] Recover the {0}", "[E] {0} 수습하기"),
@@ -100,6 +100,18 @@ namespace RecordedRoom
             ["cap.playerstep"] = ("[your footsteps]", "[내 발소리]"),
             ["cap.nearBreath"] = ("[breathing — very close]", "[숨소리 — 아주 가까이]"),
             ["cap.heartbeat"] = ("[your heartbeat pounds]", "[심장이 세게 뛴다]"),
+            ["cap.itsComing"] = ("[IT'S COMING]", "[그것이 온다]"),
+            ["cap.somethingThere"] = ("[something is standing there]", "[무언가 서 있다]"),
+            ["cap.yourBreath"] = ("[your breathing]", "[내 숨소리]"),
+            ["cap.gasp"] = ("[you gasp for air]", "[숨을 몰아쉰다]"),
+
+            ["hide.prompt"] = ("[E] Hide in the {0}", "[E] {0}에 숨기"),
+            ["hide.wardrobe"] = ("wardrobe", "옷장"),
+            ["hide.closet"] = ("closet", "벽장"),
+            ["hide.pantry"] = ("pantry", "찬장"),
+            ["hide.hint"] = ("[Space] Hold your breath   [E] Get out\nWhile hiding, it can only find you by your breathing.",
+                             "[Space] 숨 참기   [E] 나가기\n숨어 있으면 그것은 숨소리로만 나를 찾는다."),
+            ["debug.on"] = ("DEBUG — cursor free  [Ctrl+M]", "디버그 — 마우스 해제  [Ctrl+M]"),
         };
     }
 }

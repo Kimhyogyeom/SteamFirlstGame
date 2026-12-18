@@ -25,6 +25,9 @@ namespace RecordedRoom.Gameplay
             nextDropout = Time.time + Random.Range(dropoutInterval.x, dropoutInterval.y);
         }
 
+        /// <summary>잠깐 불을 끈다 (놀래키는 연출용).</summary>
+        public void ForceDropout(float seconds) => dropoutEnd = Mathf.Max(dropoutEnd, Time.time + seconds);
+
         void Update()
         {
             float now = Time.time;
