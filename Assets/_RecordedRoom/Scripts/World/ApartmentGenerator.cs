@@ -15,18 +15,18 @@ namespace RecordedRoom.World
     [DefaultExecutionOrder(-500)]
     public class ApartmentGenerator : MonoBehaviour
     {
-        public enum RoomType { Living, Bedroom, Kitchen, Bathroom, Storage, Study }
-        enum Side { South, North, West, East }
-        enum Place { Wall, Center, Floor, OnTopOfLast, OnAnySurface, WallMount }
+        public enum RoomType { Living, Bedroom, Kitchen, Bathroom, Storage, Study, Lobby, Office, Studio, Control, SoundRoom, Dressing, PropStorage }
+        protected enum Side { South, North, West, East }
+        protected enum Place { Wall, Center, Floor, OnTopOfLast, OnAnySurface, WallMount }
 
-        class Door
+        protected class Door
         {
             public Side Side;
             public float Along;
             public float Width;
         }
 
-        struct Surface
+        protected struct Surface
         {
             public Vector3 Center;
             public Vector2 Half;
@@ -34,7 +34,7 @@ namespace RecordedRoom.World
             public float Yaw;
         }
 
-        class Space
+        protected class Space
         {
             public string Name;
             public RoomType Type;
@@ -50,7 +50,7 @@ namespace RecordedRoom.World
         }
 
         // 방 종류별 가구 목록: (모델, 배치 방법, 확률, 개수, 숨을 곳?, 위에 물건을 올릴 수 있나?)
-        struct Want
+        protected struct Want
         {
             public string Id;
             public Place Place;
@@ -60,13 +60,13 @@ namespace RecordedRoom.World
             public bool Surface;
         }
 
-        static Want W(string id, Place p, float chance = 1f, int count = 1, bool hide = false, bool surface = false) =>
+        protected static Want W(string id, Place p, float chance = 1f, int count = 1, bool hide = false, bool surface = false) =>
             new Want { Id = id, Place = p, Chance = chance, Count = count, Hide = hide, Surface = surface };
 
         const string Counter = "#counter", Fridge = "#fridge", Tub = "#tub", Sink = "#sink";
         const string Wardrobe = "painted_wooden_cabinet_02";
 
-        static readonly Dictionary<RoomType, Want[]> Templates = new Dictionary<RoomType, Want[]>
+        protected static readonly Dictionary<RoomType, Want[]> Templates = new Dictionary<RoomType, Want[]>
         {
             [RoomType.Living] = new[]
             {
@@ -104,6 +104,50 @@ namespace RecordedRoom.World
                 W("binder_notebook", Place.OnTopOfLast), W("tea_set_01", Place.OnAnySurface, 0.7f), W(Wardrobe, Place.Wall, 0.5f, hide: true),
                 W("hanging_picture_frame_01", Place.WallMount), W("cardboard_box_01", Place.Floor, 1f, 2),
             },
+            // ---------- 방송국 (챕터 1) ----------
+            [RoomType.Lobby] = new[]
+            {
+                W(Counter, Place.Wall, surface: true), W("Television_01", Place.OnTopOfLast), W("clipboard", Place.OnAnySurface),
+                W("Sofa_01", Place.Wall), W("ArmChair_01", Place.Wall), W("plastic_monobloc_chair_01", Place.Floor, 1f, 3),
+                W("korean_fire_extinguisher_01", Place.Wall), W("hanging_picture_frame_01", Place.WallMount, 1f, 2), W("hanging_picture_frame_02", Place.WallMount),
+                W("wall_clock", Place.WallMount), W("cardboard_box_01", Place.Floor, 1f, 2), W("rubber_duck_toy", Place.Floor, 0.8f),
+            },
+            [RoomType.Office] = new[]
+            {
+                W("metal_office_desk", Place.Wall, surface: true), W("television_02", Place.OnTopOfLast), W("office_notepads", Place.OnAnySurface),
+                W("SchoolChair_01", Place.Floor), W("steel_frame_shelves_01", Place.Wall), W("drawer_cabinet", Place.Wall),
+                W(Wardrobe, Place.Wall, hide: true), W("wall_clock", Place.WallMount), W("security_camera_01", Place.WallMount, 0.7f),
+            },
+            [RoomType.Studio] = new[]
+            {
+                W("projector_screen", Place.Wall), W("standing_chalkboard_01", Place.Wall), W("flood_lights", Place.Floor, 1f, 3),
+                W("vintage_video_camera", Place.Floor, 1f, 2), W("plastic_monobloc_chair_01", Place.Floor, 1f, 6), W("rubber_duck_toy", Place.Floor, 1f, 3),
+                W("garden_gnome", Place.Floor, 0.8f), W(Wardrobe, Place.Wall, 1f, 2, hide: true), W("steel_frame_shelves_02", Place.Wall),
+                W("cardboard_box_01", Place.Floor, 1f, 3), W("industrial_storage_cart", Place.Floor),
+            },
+            [RoomType.Control] = new[]
+            {
+                W("metal_office_desk", Place.Wall, surface: true), W("Television_01", Place.OnTopOfLast), W("vintage_radio_transceiver", Place.OnAnySurface),
+                W("steel_frame_shelves_01", Place.Wall), W("SchoolChair_01", Place.Floor), W("boombox", Place.OnAnySurface, 0.6f),
+            },
+            [RoomType.SoundRoom] = new[]
+            {
+                W("metal_office_desk", Place.Wall, surface: true), W("steel_frame_shelves_02", Place.Wall), W("drawer_cabinet", Place.Wall),
+                W("Megaphone_01", Place.Floor, 0.8f), W(Wardrobe, Place.Wall, hide: true), W("cardboard_box_01", Place.Floor, 1f, 2),
+            },
+            [RoomType.Dressing] = new[]
+            {
+                W("vintage_wooden_drawer_01", Place.Wall, surface: true), W("tea_set_01", Place.OnTopOfLast, 0.7f), W("ornate_mirror_01", Place.WallMount, 1f, 2),
+                W("painted_wooden_cabinet", Place.Wall), W("plastic_monobloc_chair_01", Place.Floor, 1f, 2), W(Wardrobe, Place.Wall, hide: true),
+                W("vintage_suitcase", Place.Floor), W("trashbag", Place.Floor), W("rubber_duck_toy", Place.Floor, 0.6f),
+            },
+            [RoomType.PropStorage] = new[]
+            {
+                W("steel_frame_shelves_01", Place.Wall, 1f, 2), W("steel_frame_shelves_02", Place.Wall, 1f, 2), W(Wardrobe, Place.Wall, hide: true),
+                W("wooden_crate_01", Place.Floor, 1f, 4), W("cardboard_box_01", Place.Floor, 1f, 5), W("plastic_crate_01", Place.Floor, 1f, 2),
+                W("rubber_duck_toy", Place.Floor, 1f, 2), W("garden_gnome", Place.Floor), W("wheelchair_01", Place.Floor), W("ladder_sectioned_01", Place.Wall, 0.7f),
+                W("industrial_storage_cart", Place.Floor),
+            },
         };
 
         static readonly (string id, string key)[] KeepsakePool =
@@ -112,35 +156,35 @@ namespace RecordedRoom.World
             ("binder_notebook", "item.diary"), ("mantel_clock_01", "item.clock"),
         };
 
-        [SerializeField] FurnitureCatalog catalog;
-        [SerializeField] Transform player;
+        [SerializeField] protected FurnitureCatalog catalog;
+        [SerializeField] protected Transform player;
         [Tooltip("비활성으로 두면 집을 다 만든 뒤 켜진다")]
-        [SerializeField] GameObject presence;
+        [SerializeField] protected GameObject presence;
         [Tooltip("0이면 매번 무작위")]
-        [SerializeField] int seedOverride;
+        [SerializeField] protected int seedOverride;
 
         [Header("치수 (m)")]
-        [SerializeField] float wallHeight = 2.6f;
-        [SerializeField] float wallThickness = 0.1f;
-        [SerializeField] float corridorWidth = 1.8f;
-        [SerializeField] float doorWidth = 1.05f;
-        [SerializeField] float doorHeight = 2.1f;
-        [SerializeField] Vector2 roomLength = new Vector2(3.4f, 5.2f);
-        [SerializeField] Vector2 roomDepth = new Vector2(3.6f, 5f);
-        [Range(0f, 1f)] [SerializeField] float connectChance = 0.4f;
-        [SerializeField] int maxShadowWindows = 2;
+        [SerializeField] protected float wallHeight = 2.6f;
+        [SerializeField] protected float wallThickness = 0.1f;
+        [SerializeField] protected float corridorWidth = 1.8f;
+        [SerializeField] protected float doorWidth = 1.05f;
+        [SerializeField] protected float doorHeight = 2.1f;
+        [SerializeField] protected Vector2 roomLength = new Vector2(3.4f, 5.2f);
+        [SerializeField] protected Vector2 roomDepth = new Vector2(3.6f, 5f);
+        [Range(0f, 1f)] [SerializeField] protected float connectChance = 0.4f;
+        [SerializeField] protected int maxShadowWindows = 2;
 
-        Random rng;
-        Transform root;
-        Transform structure;
-        Space corridor;
-        readonly List<Space> rooms = new List<Space>();
-        int shadowWindows;
+        protected Random rng;
+        protected Transform root;
+        protected Transform structure;
+        protected Space corridor;
+        protected readonly List<Space> rooms = new List<Space>();
+        protected int shadowWindows;
 
         public int Night { get; private set; }
         public int UnitNumber { get; private set; }
 
-        void Awake()
+        protected virtual void Awake()
         {
             Night = NightProgress.Current;
             int seed = seedOverride != 0 ? seedOverride : Environment.TickCount;
@@ -152,24 +196,23 @@ namespace RecordedRoom.World
 
         // ---------- 전체 흐름 ----------
 
-        void Generate()
+        protected virtual void Generate()
         {
             root = new GameObject("Apartment").transform;
             structure = new GameObject("Structure").transform;
             structure.SetParent(root, false);
 
-            LayOut(NightProgress.RoomCount(Night));
+            LayOut();
             BuildSpace(corridor);
             foreach (var r in rooms) BuildSpace(r);
 
             foreach (var r in rooms) Furnish(r);
             DecorateCorridor();
             EnsureHidingSpots();
-            foreach (var r in rooms) PlaceRoomLight(r);
-            PlaceCorridorLights();
-            foreach (var r in rooms) PlaceWindow(r);
+            PlaceLights();
+            foreach (var r in rooms) if (WantsWindow(r)) PlaceWindow(r);
             PlaceExitDoor();
-            PlaceKeepsakes(NightProgress.KeepsakeCount(Night));
+            PlaceObjectives();
             PlaceWanderPoints();
 
             var surface = root.gameObject.AddComponent<NavMeshSurface>();
@@ -179,9 +222,43 @@ namespace RecordedRoom.World
 
             StaticBatchingUtility.Combine(structure.gameObject);
             PlacePlayerAndPresence();
+            OnGenerated();
         }
 
-        void LayOut(int roomCount)
+        // ---------- 하위 클래스(챕터 맵)가 바꿀 수 있는 부분 ----------
+
+        public virtual string IntroTitle => string.Format(Loc.T("intro.title"), Night, UnitNumber);
+        public virtual string IntroSub => Loc.T("intro.sub." + Mathf.Clamp(Night, 1, 5));
+
+        protected virtual void LayOut() => LayOut(NightProgress.RoomCount(Night));
+        protected virtual void PlaceObjectives() => PlaceKeepsakes(NightProgress.KeepsakeCount(Night));
+        protected virtual bool WantsWindow(Space s) => true;
+        protected virtual void OnGenerated() { }
+        protected virtual Vector3 PlayerSpawn => new Vector3(corridorWidth * 0.5f, 0.05f, 0.9f);
+        protected virtual float PlayerSpawnYaw => 0f;
+
+        protected virtual void PlaceLights()
+        {
+            foreach (var r in rooms) PlaceRoomLight(r);
+            PlaceCorridorLights();
+        }
+
+        protected virtual Space PresenceSpawnRoom()
+        {
+            Space far = rooms[0];
+            foreach (var r in rooms) if (r.Center.z + Mathf.Abs(r.Center.x) * 0.3f > far.Center.z + Mathf.Abs(far.Center.x) * 0.3f) far = r;
+            return far;
+        }
+
+        /// <summary>두 공간 사이에 문을 낸다. side는 a 쪽 벽, along은 그 벽을 따라간 좌표.</summary>
+        protected void Link(Space a, Side side, Space b, float along, float width)
+        {
+            a.Doors.Add(new Door { Side = side, Along = along, Width = width });
+            var opposite = side switch { Side.South => Side.North, Side.North => Side.South, Side.West => Side.East, _ => Side.West };
+            b.Doors.Add(new Door { Side = opposite, Along = along, Width = width });
+        }
+
+        protected void LayOut(int roomCount)
         {
             var types = PickTypes(roomCount);
             int westCount = (roomCount + 1) / 2;
@@ -245,7 +322,7 @@ namespace RecordedRoom.World
             corridor.Doors.Add(new Door { Side = Side.South, Along = corridorWidth * 0.5f, Width = 1.15f });
         }
 
-        void ConnectNeighbours(List<Space> side)
+        protected void ConnectNeighbours(List<Space> side)
         {
             for (int i = 0; i + 1 < side.Count; i++)
             {
@@ -260,7 +337,7 @@ namespace RecordedRoom.World
             }
         }
 
-        List<RoomType> PickTypes(int count)
+        protected List<RoomType> PickTypes(int count)
         {
             var list = new List<RoomType> { RoomType.Living, RoomType.Bedroom, RoomType.Kitchen, RoomType.Bathroom };
             var extra = new[] { RoomType.Storage, RoomType.Study, RoomType.Bedroom, RoomType.Storage, RoomType.Study, RoomType.Bedroom };
@@ -272,7 +349,7 @@ namespace RecordedRoom.World
 
         // ---------- 벽·바닥·천장 ----------
 
-        void BuildSpace(Space s)
+        protected void BuildSpace(Space s)
         {
             s.Root = new GameObject(s.Name).transform;
             s.Root.SetParent(root, false);
@@ -292,7 +369,7 @@ namespace RecordedRoom.World
             foreach (var door in s.Doors) s.Occupied.Add(DoorClearance(s, door));
         }
 
-        void BuildWall(Space s, Side side, Material mat, Transform parent)
+        protected void BuildWall(Space s, Side side, Material mat, Transform parent)
         {
             bool alongX = side == Side.South || side == Side.North;
             float a0 = alongX ? s.X0 : s.Z0;
@@ -322,7 +399,7 @@ namespace RecordedRoom.World
             if (a1 > cur) WallPiece(parent, alongX, plane, cur, a1, 0f, wallHeight, mat, true);
         }
 
-        void WallPiece(Transform parent, bool alongX, float plane, float from, float to, float y0, float y1, Material mat, bool baseboard)
+        protected void WallPiece(Transform parent, bool alongX, float plane, float from, float to, float y0, float y1, Material mat, bool baseboard)
         {
             float mid = (from + to) * 0.5f, len = to - from, h = y1 - y0;
             Vector3 c = alongX ? new Vector3(mid, y0 + h * 0.5f, plane) : new Vector3(plane, y0 + h * 0.5f, mid);
@@ -334,7 +411,7 @@ namespace RecordedRoom.World
             Box("Baseboard", parent, bc, bs, catalog.trim, false);
         }
 
-        void DoorFrame(Transform parent, bool alongX, float plane, float from, float to)
+        protected void DoorFrame(Transform parent, bool alongX, float plane, float from, float to)
         {
             const float jamb = 0.06f;
             float depth = wallThickness + 0.03f;
@@ -345,7 +422,7 @@ namespace RecordedRoom.World
             Box("DoorFrame", parent, P((from + to) * 0.5f, doorHeight - jamb * 0.5f), S(to - from, jamb), catalog.trim, false);
         }
 
-        Rect DoorClearance(Space s, Door door)
+        protected Rect DoorClearance(Space s, Door door)
         {
             float half = door.Width * 0.5f + 0.25f;
             const float reach = 1.2f;
@@ -358,7 +435,7 @@ namespace RecordedRoom.World
             }
         }
 
-        Material WallMat(Space s)
+        protected virtual Material WallMat(Space s)
         {
             if (s.IsCorridor) return catalog.plaster;
             switch (s.Type)
@@ -370,7 +447,7 @@ namespace RecordedRoom.World
             }
         }
 
-        Material FloorMat(Space s)
+        protected virtual Material FloorMat(Space s)
         {
             if (s.IsCorridor) return catalog.woodFloor;
             switch (s.Type)
@@ -385,7 +462,7 @@ namespace RecordedRoom.World
 
         // ---------- 가구 ----------
 
-        void Furnish(Space s)
+        protected void Furnish(Space s)
         {
             GameObject last = null;
             Surface lastSurface = default;
@@ -417,7 +494,7 @@ namespace RecordedRoom.World
             }
         }
 
-        void DecorateCorridor()
+        protected virtual void DecorateCorridor()
         {
             PlaceFurniture(corridor, W("korean_fire_extinguisher_01", Place.Wall));
             PlaceFurniture(corridor, W("cardboard_box_01", Place.Wall, 0.8f));
@@ -427,7 +504,7 @@ namespace RecordedRoom.World
         }
 
         // 방 수의 절반 이상은 숨을 곳이 있게 한다
-        void EnsureHidingSpots()
+        protected void EnsureHidingSpots()
         {
             int have = root.GetComponentsInChildren<HidingSpot>().Length;
             int need = Mathf.CeilToInt(rooms.Count * 0.5f);
@@ -441,7 +518,7 @@ namespace RecordedRoom.World
             }
         }
 
-        GameObject PlaceFurniture(Space s, Want want)
+        protected GameObject PlaceFurniture(Space s, Want want)
         {
             var go = CreateItem(want.Id, s.Root, out Bounds b);
             if (!go) return null;
@@ -504,7 +581,7 @@ namespace RecordedRoom.World
             return null;
         }
 
-        void PlaceOnSurface(Space s, string id, Surface surface, bool sameFacing)
+        protected void PlaceOnSurface(Space s, string id, Surface surface, bool sameFacing)
         {
             var go = CreateItem(id, s.Root, out Bounds b);
             if (!go) return;
@@ -516,7 +593,7 @@ namespace RecordedRoom.World
             Put(go, b, new Vector2(p.x, p.z), yaw, surface.Top);
         }
 
-        void PlaceWallMount(Space s, string id)
+        protected void PlaceWallMount(Space s, string id)
         {
             var go = CreateItem(id, s.Root, out Bounds b);
             if (!go) return;
@@ -543,7 +620,7 @@ namespace RecordedRoom.World
             Destroy(go);
         }
 
-        bool Fits(Space s, Rect rect)
+        protected bool Fits(Space s, Rect rect)
         {
             if (rect.xMin < s.X0 + 0.05f || rect.xMax > s.X1 - 0.05f || rect.yMin < s.Z0 + 0.05f || rect.yMax > s.Z1 - 0.05f) return false;
             foreach (var o in s.Occupied)
@@ -553,7 +630,7 @@ namespace RecordedRoom.World
 
         // ---------- 물건 만들기 ----------
 
-        GameObject CreateItem(string id, Transform parent, out Bounds localBounds)
+        protected GameObject CreateItem(string id, Transform parent, out Bounds localBounds)
         {
             localBounds = default;
             GameObject go;
@@ -577,7 +654,7 @@ namespace RecordedRoom.World
             return go;
         }
 
-        GameObject ProceduralBlock(string name, Vector3 size, Material mat)
+        protected GameObject ProceduralBlock(string name, Vector3 size, Material mat)
         {
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             var mesh = BoxMesh.Build(Vector3.zero, size);
@@ -590,7 +667,7 @@ namespace RecordedRoom.World
             return go;
         }
 
-        static Bounds RendererBounds(GameObject go)
+        protected static Bounds RendererBounds(GameObject go)
         {
             var rs = go.GetComponentsInChildren<Renderer>();
             if (rs.Length == 0) return new Bounds(Vector3.zero, Vector3.one * 0.2f);
@@ -599,27 +676,27 @@ namespace RecordedRoom.World
             return b;
         }
 
-        static void Scale(GameObject go, ref Bounds b, float k)
+        protected static void Scale(GameObject go, ref Bounds b, float k)
         {
             go.transform.localScale = Vector3.one * k;
             b = new Bounds(b.center * k, b.size * k);
         }
 
-        static Vector2 Footprint(Bounds b, float yaw)
+        protected static Vector2 Footprint(Bounds b, float yaw)
         {
             bool turned = Mathf.Abs(Mathf.DeltaAngle(yaw, 90f)) < 1f || Mathf.Abs(Mathf.DeltaAngle(yaw, -90f)) < 1f;
             return turned ? new Vector2(b.size.z, b.size.x) : new Vector2(b.size.x, b.size.z);
         }
 
         // 바닥(또는 baseY)에 밑면이 닿고, 겉모양 중심이 center에 오도록 놓는다
-        static void Put(GameObject go, Bounds b, Vector2 center, float yaw, float baseY = 0f)
+        protected static void Put(GameObject go, Bounds b, Vector2 center, float yaw, float baseY = 0f)
         {
             var rot = Quaternion.Euler(0f, yaw, 0f);
             Vector3 offset = rot * new Vector3(b.center.x, 0f, b.center.z);
             go.transform.SetPositionAndRotation(new Vector3(center.x - offset.x, baseY - b.min.y, center.y - offset.z), rot);
         }
 
-        static void AddCollider(GameObject go, Bounds b)
+        protected static void AddCollider(GameObject go, Bounds b)
         {
             var bc = go.AddComponent<BoxCollider>();
             Vector3 s = go.transform.localScale;
@@ -627,7 +704,7 @@ namespace RecordedRoom.World
             bc.size = new Vector3(b.size.x / s.x, b.size.y / s.y, b.size.z / s.z);
         }
 
-        GameObject Box(string name, Transform parent, Vector3 center, Vector3 size, Material mat, bool collider = true)
+        protected GameObject Box(string name, Transform parent, Vector3 center, Vector3 size, Material mat, bool collider = true)
         {
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(parent, false);
@@ -640,7 +717,7 @@ namespace RecordedRoom.World
 
         // ---------- 빛 ----------
 
-        void PlaceRoomLight(Space s)
+        protected void PlaceRoomLight(Space s)
         {
             float roll = (float)rng.NextDouble();
             // 40% 꺼짐, 30% 희미하게 켜짐, 30% 깜빡임
@@ -648,13 +725,13 @@ namespace RecordedRoom.World
             HangingBulb(s.Root, s.Center, true, roll < 0.7f ? 0.4f : 0.55f, roll >= 0.7f);
         }
 
-        void PlaceCorridorLights()
+        protected void PlaceCorridorLights()
         {
             for (float z = 2f; z < corridor.Z1 - 0.5f; z += 3.4f)
                 HangingBulb(corridor.Root, new Vector3(corridorWidth * 0.5f, 0f, z), true, 0.45f, rng.NextDouble() < 0.5);
         }
 
-        void HangingBulb(Transform parent, Vector3 floorPos, bool on, float intensity, bool flicker)
+        protected Light HangingBulb(Transform parent, Vector3 floorPos, bool on, float intensity, bool flicker)
         {
             var socket = CreateItem("pull_chain_light_socket", parent, out Bounds sb);
             float socketBottom = wallHeight;
@@ -665,7 +742,7 @@ namespace RecordedRoom.World
             }
             var bulb = CreateItem("lightbulb_01", parent, out Bounds bb);
             if (bulb) bulb.transform.position = new Vector3(floorPos.x, socketBottom + 0.01f - bb.max.y, floorPos.z);
-            if (!on) return;
+            if (!on) return null;
 
             var go = new GameObject("Bulb");
             go.transform.SetParent(parent, false);
@@ -679,9 +756,10 @@ namespace RecordedRoom.World
             var flick = go.AddComponent<FlickerLight>();
             if (flicker) flick.Configure(0.45f, new Vector2(3f, 9f));
             else flick.Configure(0.04f, new Vector2(40f, 120f));
+            return light;
         }
 
-        void PlaceWindow(Space s)
+        protected void PlaceWindow(Space s)
         {
             if (s.Type == RoomType.Bathroom) return;
             float along = Mathf.Lerp(s.Z0 + 1.2f, s.Z1 - 1.2f, (float)rng.NextDouble());
@@ -714,14 +792,14 @@ namespace RecordedRoom.World
 
         // ---------- 진행 요소 ----------
 
-        void PlaceExitDoor()
+        protected virtual void PlaceExitDoor()
         {
             var door = Box("ExitDoor", corridor.Root, new Vector3(corridorWidth * 0.5f, doorHeight * 0.5f, wallThickness * 0.5f),
                            new Vector3(1.15f, doorHeight, 0.06f), catalog.door);
             door.AddComponent<ExitDoor>();
         }
 
-        void PlaceKeepsakes(int count)
+        protected void PlaceKeepsakes(int count)
         {
             var pool = new List<(string id, string key)>(KeepsakePool);
             Shuffle(pool);
@@ -762,15 +840,15 @@ namespace RecordedRoom.World
             }
         }
 
-        void PlaceWanderPoints()
+        protected void PlaceWanderPoints()
         {
             var parent = new GameObject("WanderPoints").transform;
             parent.SetParent(root, false);
             foreach (var r in rooms) AddWanderPoint(parent, r.Center);
-            for (float z = 1.5f; z < corridor.Z1; z += 3f) AddWanderPoint(parent, new Vector3(corridorWidth * 0.5f, 0f, z));
+            for (float z = corridor.Z0 + 1.5f; z < corridor.Z1; z += 3f) AddWanderPoint(parent, new Vector3(corridor.Center.x, 0f, z));
         }
 
-        static void AddWanderPoint(Transform parent, Vector3 p)
+        protected static void AddWanderPoint(Transform parent, Vector3 p)
         {
             var go = new GameObject("WanderPoint");
             go.transform.SetParent(parent, false);
@@ -778,20 +856,18 @@ namespace RecordedRoom.World
             go.AddComponent<WanderPoint>();
         }
 
-        void PlacePlayerAndPresence()
+        protected void PlacePlayerAndPresence()
         {
             if (player)
             {
                 var cc = player.GetComponent<CharacterController>();
                 if (cc) cc.enabled = false;
-                player.SetPositionAndRotation(new Vector3(corridorWidth * 0.5f, 0.05f, 0.9f), Quaternion.identity);
+                player.SetPositionAndRotation(PlayerSpawn, Quaternion.Euler(0f, PlayerSpawnYaw, 0f));
                 if (cc) cc.enabled = true;
             }
 
             if (!presence) return;
-            Space far = rooms[0];
-            foreach (var r in rooms) if (r.Center.z + Mathf.Abs(r.Center.x) * 0.3f > far.Center.z + Mathf.Abs(far.Center.x) * 0.3f) far = r;
-            Vector3 spawn = far.Center;
+            Vector3 spawn = PresenceSpawnRoom().Center;
             if (NavMesh.SamplePosition(spawn, out NavMeshHit hit, 3f, NavMesh.AllAreas)) spawn = hit.position;
             presence.transform.position = spawn;
             presence.SetActive(true);
@@ -799,17 +875,17 @@ namespace RecordedRoom.World
 
         // ---------- 도우미 ----------
 
-        float Range(Vector2 r) => Mathf.Lerp(r.x, r.y, (float)rng.NextDouble());
-        float RandBetween(float a, float b) => b <= a ? (a + b) * 0.5f : Mathf.Lerp(a, b, (float)rng.NextDouble());
+        protected float Range(Vector2 r) => Mathf.Lerp(r.x, r.y, (float)rng.NextDouble());
+        protected float RandBetween(float a, float b) => b <= a ? (a + b) * 0.5f : Mathf.Lerp(a, b, (float)rng.NextDouble());
 
-        static float Sum(List<float> list)
+        protected static float Sum(List<float> list)
         {
             float s = 0f;
             foreach (float v in list) s += v;
             return s;
         }
 
-        void Shuffle<T>(List<T> list)
+        protected void Shuffle<T>(List<T> list)
         {
             for (int i = list.Count - 1; i > 0; i--)
             {

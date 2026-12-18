@@ -9,7 +9,7 @@ namespace RecordedRoom.Audio
     {
         const int Rate = 44100;
 
-        static AudioClip footstep, heavyStep, playerStep, breath, whisper, knock, rustle, hiss, heartbeat, sting, click, roomTone, screech, chase, pant;
+        static AudioClip footstep, heavyStep, playerStep, breath, whisper, knock, rustle, hiss, heartbeat, sting, click, roomTone, screech, chase, pant, jingle;
 
         public static AudioClip Footstep { get { if (!footstep) footstep = MakeStep("Footstep", 11, 900f, 70f, 0.7f); return footstep; } }
         public static AudioClip HeavyStep { get { if (!heavyStep) heavyStep = MakeStep("HeavyStep", 12, 500f, 52f, 1f); return heavyStep; } }
@@ -26,6 +26,7 @@ namespace RecordedRoom.Audio
         public static AudioClip Screech { get { if (!screech) screech = MakeScreech(); return screech; } }
         public static AudioClip ChaseLoop { get { if (!chase) chase = MakeChaseLoop(); return chase; } }
         public static AudioClip Pant { get { if (!pant) pant = MakePant(); return pant; } }
+        public static AudioClip Jingle { get { if (!jingle) jingle = MakeJingle(); return jingle; } }
 
         public static AudioClip ForEcho(EchoSound sound)
         {
@@ -37,6 +38,7 @@ namespace RecordedRoom.Audio
                 case EchoSound.Breath: return Breath;
                 case EchoSound.Whisper: return Whisper;
                 case EchoSound.Knock: return Knock;
+                case EchoSound.Voice: return Jingle;
                 default: return Rustle;
             }
         }
@@ -275,6 +277,28 @@ namespace RecordedRoom.Audio
             }
             Normalize(d, 0.7f);
             return Make("Pant", d);
+        }
+
+        // 어린이 프로그램 주제가 한 소절: 살짝 음이 어긋난 오르골 소리
+        static AudioClip MakeJingle()
+        {
+            float[] notes = { 523.25f, 659.25f, 783.99f, 659.25f, 698.46f, 587.33f, 523.25f };
+            const float noteLen = 0.32f;
+            int n = Samples(notes.Length * noteLen + 0.6f);
+            var d = new float[n];
+            for (int k = 0; k < notes.Length; k++)
+            {
+                int o = Samples(k * noteLen);
+                float f = notes[k] * (1f + (k % 2 == 0 ? -0.012f : 0.009f));
+                for (int j = 0; o + j < n && j < Samples(0.9f); j++)
+                {
+                    float t = (float)j / Rate;
+                    float env = Mathf.Exp(-t * 4.5f) * Mathf.Min(1f, t / 0.004f);
+                    d[o + j] += (Mathf.Sin(2f * Mathf.PI * f * t) + 0.35f * Mathf.Sin(2f * Mathf.PI * f * 2.01f * t)) * env;
+                }
+            }
+            Normalize(d, 0.75f);
+            return Make("Jingle", d);
         }
 
         static int Samples(float seconds) => (int)(Rate * seconds);

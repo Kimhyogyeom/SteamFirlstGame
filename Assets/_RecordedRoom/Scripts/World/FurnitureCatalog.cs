@@ -25,6 +25,10 @@ namespace RecordedRoom.World
         public Material laminate;
         public Material tiles;
         public Material ceiling;
+        public Material carpet;
+        public Material blackPlanks;
+        public Material concrete;
+        public Material rubber;
 
         [Header("기타")]
         public Material trim;

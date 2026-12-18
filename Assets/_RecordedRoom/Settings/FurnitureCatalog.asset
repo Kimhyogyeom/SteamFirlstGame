@@ -27,6 +27,8 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: f768f6ccab6ac784da9ac8ce55c7090e, type: 3}
   - id: ClassicNightstand_01
     prefab: {fileID: 919132149155446097, guid: 61225c07a363f104d9a707daffb60ff0, type: 3}
+  - id: clipboard
+    prefab: {fileID: 919132149155446097, guid: 5f0ba85a75c26334684ac0599994e7b0, type: 3}
   - id: CoffeeTable_01
     prefab: {fileID: 919132149155446097, guid: d54ae370406b6d04ea2e54d0261beb0f, type: 3}
   - id: drawer_cabinet
@@ -35,18 +37,34 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 8758db82a70821f4a81f984d87f7c263, type: 3}
   - id: electric_stove
     prefab: {fileID: 919132149155446097, guid: 68aab1648f6e7f74daed9d237cc3c5ae, type: 3}
+  - id: flood_lights
+    prefab: {fileID: 919132149155446097, guid: 33276fb6cfd28d2498a15ee1807de876, type: 3}
+  - id: garden_gnome
+    prefab: {fileID: 919132149155446097, guid: 6769a66dc9e0be945ae863882ff765e1, type: 3}
   - id: hanging_picture_frame_01
     prefab: {fileID: 919132149155446097, guid: c34da13bc38fab948891b763f334a50c, type: 3}
   - id: hanging_picture_frame_02
     prefab: {fileID: 919132149155446097, guid: ae7233a972296b14a8a88640f8227817, type: 3}
+  - id: industrial_storage_cart
+    prefab: {fileID: 919132149155446097, guid: b1b726b0074774c4b9e0ea35dd680aa3, type: 3}
   - id: korean_fire_extinguisher_01
     prefab: {fileID: 919132149155446097, guid: dd26b76e288a0c643a324161bdfbbde5, type: 3}
+  - id: ladder_sectioned_01
+    prefab: {fileID: 919132149155446097, guid: c08470ced92478249b1cbcb66f28c1dd, type: 3}
   - id: lightbulb_01
     prefab: {fileID: 919132149155446097, guid: b26fc219686e43641a7e6ce9fbf80dc5, type: 3}
   - id: mantel_clock_01
     prefab: {fileID: 919132149155446097, guid: f471aeaef5174d94a8882cbc385fce6b, type: 3}
+  - id: Megaphone_01
+    prefab: {fileID: 919132149155446097, guid: 0827ab3f9d383ee469110fb4af954d07, type: 3}
+  - id: metal_office_desk
+    prefab: {fileID: 919132149155446097, guid: beca915ec0022544d95506ab1efde8c8, type: 3}
+  - id: office_notepads
+    prefab: {fileID: 919132149155446097, guid: 39583575ea6183c4781073e9f103da5c, type: 3}
   - id: old_bed_frame
     prefab: {fileID: 919132149155446097, guid: 2aed520066c7b014f87dd1f330be983f, type: 3}
+  - id: ornate_mirror_01
+    prefab: {fileID: 919132149155446097, guid: 814f865ca22e2d74fa3426bc70cf24d4, type: 3}
   - id: painted_wooden_cabinet
     prefab: {fileID: 919132149155446097, guid: 0fca39f19cf96c741862b13db86da846, type: 3}
   - id: painted_wooden_cabinet_02
@@ -55,12 +73,26 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 938b7c57e04237d42b6028a01d290baf, type: 3}
   - id: plastic_crate_01
     prefab: {fileID: 919132149155446097, guid: c6f5b8fd9b884394fa60465fbb4f4d1e, type: 3}
+  - id: plastic_monobloc_chair_01
+    prefab: {fileID: 919132149155446097, guid: b8cf15a31bde40846b716933ca8c289f, type: 3}
   - id: portable_cassette_player
     prefab: {fileID: 919132149155446097, guid: 9c6c9b3fda4fadc48b2859c917891323, type: 3}
+  - id: power_box_01
+    prefab: {fileID: 919132149155446097, guid: a0b26c1c525bfb444ad0cec650ee72e1, type: 3}
+  - id: projector_screen
+    prefab: {fileID: 919132149155446097, guid: 14818f77e94663e4d8a265f6b1b18441, type: 3}
   - id: pull_chain_light_socket
     prefab: {fileID: 919132149155446097, guid: 77e8964dcb36aee4b88733a38c1fbd51, type: 3}
+  - id: rubber_duck_toy
+    prefab: {fileID: 919132149155446097, guid: 879096376bc84a34bb09b99900005cec, type: 3}
+  - id: SchoolChair_01
+    prefab: {fileID: 919132149155446097, guid: d6ffeb8a706bf4945a63bba64f61cc6d, type: 3}
+  - id: security_camera_01
+    prefab: {fileID: 919132149155446097, guid: 2c728f5d3ffa7ea4a802dd3b57128c95, type: 3}
   - id: Sofa_01
     prefab: {fileID: 919132149155446097, guid: c811dd01a8f445a4583352fe505d0f6a, type: 3}
+  - id: standing_chalkboard_01
+    prefab: {fileID: 919132149155446097, guid: 61f30014ff969b0499cc077d1fd1fb02, type: 3}
   - id: standing_picture_frame_01
     prefab: {fileID: 919132149155446097, guid: 40e1362f2fa1741478eac379380c6d05, type: 3}
   - id: standing_picture_frame_02
@@ -89,10 +121,14 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 4632c27f42ead7742997a1a72d0c6131, type: 3}
   - id: vintage_pocket_watch
     prefab: {fileID: 919132149155446097, guid: 4758704c21e497045835f93fb1b14eb0, type: 3}
+  - id: vintage_radio_transceiver
+    prefab: {fileID: 919132149155446097, guid: 1d211efd0a9de804aaa643897636aab0, type: 3}
   - id: vintage_suitcase
     prefab: {fileID: 919132149155446097, guid: 4c937b9346f060d4893487df50a9d1da, type: 3}
   - id: vintage_telephone_wall_clock
     prefab: {fileID: 919132149155446097, guid: 6b3f5cf0a1be002409d6ef1a7492dfa9, type: 3}
+  - id: vintage_video_camera
+    prefab: {fileID: 919132149155446097, guid: 544f63af3a4ea514681b59866548cb89, type: 3}
   - id: vintage_wooden_drawer_01
     prefab: {fileID: 919132149155446097, guid: 611f162355482ae46bea7350bd5038fc, type: 3}
   - id: wall_clock
@@ -101,6 +137,8 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: cdc225e479e2c88499c6bb59eb10d534, type: 3}
   - id: wooden_bookshelf_worn
     prefab: {fileID: 919132149155446097, guid: a22979f63cc2836469c2da08379e457b, type: 3}
+  - id: wooden_crate_01
+    prefab: {fileID: 919132149155446097, guid: fdd6f934409dc984e8c420d02d918865, type: 3}
   - id: WoodenTable_01
     prefab: {fileID: 919132149155446097, guid: c996bf1709115e34fb2b147f92780afe, type: 3}
   wallpaper: {fileID: 2100000, guid: e0367cbe4484f8b45862cb103a4471be, type: 2}
@@ -110,6 +148,10 @@ MonoBehaviour:
   laminate: {fileID: 2100000, guid: 2e9bef3c3d3790f448e69424c4c41f4c, type: 2}
   tiles: {fileID: 2100000, guid: ae5156b33dd1f9f43bcf20cb7036987c, type: 2}
   ceiling: {fileID: 2100000, guid: 62354e5b9d39acf48a5c61ebe65bf345, type: 2}
+  carpet: {fileID: 2100000, guid: d989a9db401c9c140938d389cff84c67, type: 2}
+  blackPlanks: {fileID: 2100000, guid: b143ce8abfddd4f45862614b25a8e129, type: 2}
+  concrete: {fileID: 2100000, guid: c7c9c0e82504809448ff7bfbaaf64597, type: 2}
+  rubber: {fileID: 2100000, guid: a0cc0f65cb8b3f04283ff4f28a818a20, type: 2}
   trim: {fileID: 2100000, guid: cce0f9e0834701d48831795a77cd9aec, type: 2}
   door: {fileID: 2100000, guid: 9cd4f8ad3f6657144923ec22eafb32e1, type: 2}
   counter: {fileID: 2100000, guid: 1ffb849748ddb68488ed6d63380cb5a3, type: 2}

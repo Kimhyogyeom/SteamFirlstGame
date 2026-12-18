@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using RecordedRoom.Audio;
 using RecordedRoom.Gameplay;
@@ -15,7 +16,7 @@ namespace RecordedRoom.Player
     {
         public enum Mode { Idle, Recording, Playing }
 
-        struct EchoEvent
+        public struct TapeEvent
         {
             public EchoSound Sound;
             public Vector3 Position;
@@ -26,6 +27,8 @@ namespace RecordedRoom.Player
         [SerializeField] float maxRecordSeconds = 30f;
         [Tooltip("이 거리 안의 소리만 녹음된다 (m)")]
         [SerializeField] float micRange = 14f;
+        [Tooltip("사람 목소리(암호)는 이 거리 안에서만 또렷하게 녹음된다")]
+        [SerializeField] float voiceMicRange = 6f;
         [Tooltip("재생 중 그것이 듣는 반경 (m)")]
         [SerializeField] float playbackNoiseRadius = 5f;
         [SerializeField] float playbackNoiseInterval = 1f;
@@ -33,7 +36,7 @@ namespace RecordedRoom.Player
         [SerializeField] float hissVolume = 0.16f;
         [SerializeField] float tapeCutoffHz = 3200f;
 
-        readonly List<EchoEvent> tape = new List<EchoEvent>(256);
+        readonly List<TapeEvent> tape = new List<TapeEvent>(256);
         FirstPersonController controller;
         EchoVisualizer visualizer;
         AudioSource[] voices;
@@ -52,6 +55,21 @@ namespace RecordedRoom.Player
         public float TapeLength => tapeLength;
         public float MaxRecordSeconds => maxRecordSeconds;
         public bool HasTape => tapeLength > 0.01f;
+
+        /// <summary>챕터에서 녹음기를 줍기 전에는 false.</summary>
+        public bool Owned { get; set; } = true;
+
+        /// <summary>테이프의 소리 하나가 재생될 때 (소리 종류, 원래 위치).</summary>
+        public static event Action<EchoSound, Vector3> PlayedBack;
+
+        /// <summary>암호 같은 사람 목소리가 녹음됐을 때.</summary>
+        public static event Action VoiceCaptured;
+
+        public void CopyTape(List<TapeEvent> into)
+        {
+            into.Clear();
+            into.AddRange(tape);
+        }
 
         void Awake()
         {
@@ -99,6 +117,7 @@ namespace RecordedRoom.Player
 
         void Update()
         {
+            if (!Owned) return;
             var kb = Keyboard.current;
             if (kb != null && controller.InputEnabled)
             {
@@ -179,17 +198,18 @@ namespace RecordedRoom.Player
             if (t >= tapeLength) StopPlayback();
         }
 
-        void PlayVoice(EchoEvent e)
+        void PlayVoice(TapeEvent e)
         {
             var v = voices[nextVoice];
             nextVoice = (nextVoice + 1) % voices.Length;
             v.transform.position = e.Position;
             v.clip = ProcAudio.ForEcho(e.Sound);
             v.volume = e.Volume;
-            v.pitch = Random.Range(0.94f, 1f);
+            v.pitch = UnityEngine.Random.Range(0.94f, 1f);
             v.Play();
 
             visualizer.Show(e.Sound, e.Position);
+            PlayedBack?.Invoke(e.Sound, e.Position);
             // 내 발소리 자막은 너무 잦아서 생략 (화면 파동으로만 표시)
             if (e.Sound != EchoSound.PlayerStep) CaptionBus.Show(CaptionBus.KeyFor(e.Sound), e.Position, CaptionStyle.Tape);
         }
@@ -197,8 +217,14 @@ namespace RecordedRoom.Player
         void OnEcho(EchoSound sound, Vector3 position, float volume)
         {
             if (mode != Mode.Recording) return;
-            if ((position - transform.position).sqrMagnitude > micRange * micRange) return;
-            tape.Add(new EchoEvent { Sound = sound, Position = position, Time = Time.time - modeStart, Volume = volume });
+            float d2 = (position - transform.position).sqrMagnitude;
+            if (d2 > micRange * micRange) return;
+            if (sound == EchoSound.Voice)
+            {
+                if (d2 > voiceMicRange * voiceMicRange) return;
+                VoiceCaptured?.Invoke();
+            }
+            tape.Add(new TapeEvent { Sound = sound, Position = position, Time = Time.time - modeStart, Volume = volume });
         }
     }
 }

@@ -1,5 +1,6 @@
 using System.Collections;
 using RecordedRoom.Audio;
+using RecordedRoom.Chapter;
 using RecordedRoom.Gameplay;
 using RecordedRoom.Player;
 using RecordedRoom.UI;
@@ -34,6 +35,8 @@ namespace RecordedRoom
 
         Hud hud;
         ScareDirector scares;
+        ChapterObjectives objectives;
+        ApartmentGenerator generator;
         TutorialDirector tutorial;
         FirstPersonController player;
         TapeRecorder recorder;
@@ -56,7 +59,8 @@ namespace RecordedRoom
         bool paused;
         Phase phase;
 
-        public bool AllCollected => collected >= total;
+        public bool AllCollected => objectives ? objectives.ExitUnlocked : collected >= total;
+        public ScareDirector Scares => scares;
         public bool IsPlaying => phase == Phase.Playing && !paused;
         public bool InTutorial => tutorial.Running;
         public bool AnyHunting { get; private set; }
@@ -90,7 +94,9 @@ namespace RecordedRoom
             dread = FindFirstObjectByType<DreadEffect>();
             presences = FindObjectsByType<Presence>(FindObjectsSortMode.None);
             total = FindObjectsByType<Keepsake>(FindObjectsSortMode.None).Length;
-            var generator = FindFirstObjectByType<ApartmentGenerator>();
+            generator = FindFirstObjectByType<ApartmentGenerator>();
+            objectives = FindFirstObjectByType<ChapterObjectives>();
+            if (objectives) objectives.Changed += OnObjectiveChanged;
             int unit = 302;
             if (generator)
             {
@@ -112,12 +118,14 @@ namespace RecordedRoom
             // 도입: 검은 화면에 장소 소개 → 서서히 밝아짐
             phase = Phase.Intro;
             player.InputEnabled = false;
-            hud.ShowIntro(string.Format(Loc.T("intro.title"), night, unit), Loc.T("intro.sub." + Mathf.Clamp(night, 1, 5)), introSeconds);
+            if (generator) hud.ShowIntro(generator.IntroTitle, generator.IntroSub, introSeconds);
+            else hud.ShowIntro(string.Format(Loc.T("intro.title"), night, unit), Loc.T("intro.sub.1"), introSeconds);
             yield return new WaitForSeconds(introSeconds);
             if (phase != Phase.Intro) yield break;
             phase = Phase.Playing;
             player.InputEnabled = true;
-            if (TutorialDirector.IsDone) hud.ShowHint(Loc.T("tut.go"), controlsHintSeconds);
+            if (objectives) hud.ShowHint(objectives.Text, 8f);
+            else if (TutorialDirector.IsDone) hud.ShowHint(Loc.T("tut.go"), controlsHintSeconds);
             else tutorial.Begin(player, recorder, flashlight, presences);
         }
 
@@ -214,6 +222,25 @@ namespace RecordedRoom
             }
         }
 
+        /// <summary>챕터: 녹음기를 주웠을 때. 처음이면 튜토리얼을 시작한다.</summary>
+        public void OnRecorderObtained()
+        {
+            if (!TutorialDirector.IsDone) tutorial.Begin(player, recorder, flashlight, presences);
+        }
+
+        /// <summary>챕터: 마스터 테이프를 집어 추격전이 시작될 때.</summary>
+        public void OnChaseStarted()
+        {
+            scares.Jolt(1f, true);
+            foreach (var p in presences) CaptionBus.Show("cap.itsComing", p.transform.position, CaptionStyle.Live);
+        }
+
+        void OnObjectiveChanged()
+        {
+            UpdateObjective();
+            if (phase == Phase.Playing && !InTutorial) hud.ShowHint(objectives.Text, 7f);
+        }
+
         public void OnHuntStarted(Presence presence)
         {
             if (phase != Phase.Playing) return;
@@ -263,7 +290,7 @@ namespace RecordedRoom
             }
             player.LookToward(face, 1f);
             yield return new WaitForSeconds(0.6f);
-            hud.ShowEnd(Loc.T("end.caught"), Loc.T("end.caught.sub"), 0.2f);
+            hud.ShowEnd(Loc.T("end.caught"), Loc.T(objectives ? "end.caught.checkpoint" : "end.caught.sub"), 0.2f);
         }
 
         public void Win()
@@ -272,14 +299,23 @@ namespace RecordedRoom
             phase = Phase.Won;
             EndRun();
             if (dread) dread.SetTarget(0f);
-            bool last = night >= NightProgress.MaxNight;
-            if (last) NightProgress.Reset(); else NightProgress.Advance();
-            hud.ShowEnd(Loc.T("end.win"), Loc.T(last ? "end.final.sub" : "end.win.sub"), 1.5f);
+            if (objectives)
+            {
+                objectives.Complete();
+                hud.ShowEnd(Loc.T("end.ch1"), Loc.T("end.ch1.sub"), 1.5f);
+            }
+            else
+            {
+                bool last = night >= NightProgress.MaxNight;
+                if (last) NightProgress.Reset(); else NightProgress.Advance();
+                hud.ShowEnd(Loc.T("end.win"), Loc.T(last ? "end.final.sub" : "end.win.sub"), 1.5f);
+            }
             Debug.Log($"{LogTag} 승리");
         }
 
         void EndRun()
         {
+            tutorial.StopAllCoroutines();
             player.InputEnabled = false;
             recorder.StopAll();
             recorder.enabled = false;
@@ -315,7 +351,7 @@ namespace RecordedRoom
             else if (phase == Phase.Playing && !InTutorial) hud.ShowHint(Loc.T("tut.go"), controlsHintSeconds);
         }
 
-        void UpdateObjective() => hud.SetObjective(string.Format(Loc.T("objective"), collected, total));
+        void UpdateObjective() => hud.SetObjective(objectives ? objectives.Text : string.Format(Loc.T("objective"), collected, total));
 
         static void Restart()
         {

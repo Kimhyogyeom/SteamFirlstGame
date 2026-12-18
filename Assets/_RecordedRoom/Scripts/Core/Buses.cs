@@ -12,7 +12,8 @@ namespace RecordedRoom
         Breath,
         Whisper,
         Knock,
-        Rustle
+        Rustle,
+        Voice
     }
 
     public enum CaptionStyle { Tape, Live }
@@ -50,6 +51,7 @@ namespace RecordedRoom
                 case EchoSound.Breath: return "cap.breath";
                 case EchoSound.Whisper: return "cap.whisper";
                 case EchoSound.Knock: return "cap.knock";
+                case EchoSound.Voice: return "cap.voice";
                 default: return "cap.rustle";
             }
         }

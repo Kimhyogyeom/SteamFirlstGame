@@ -31,6 +31,8 @@ namespace RecordedRoom.Player
 
         void LateUpdate()
         {
+            if (recorderModel.gameObject.activeSelf != recorder.Owned) recorderModel.gameObject.SetActive(recorder.Owned);
+            if (!recorder.Owned) return;
             var mode = recorder.CurrentMode;
             Color c;
             switch (mode)

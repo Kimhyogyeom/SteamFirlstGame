@@ -64,6 +64,9 @@ namespace RecordedRoom.Player
         public bool IsHidden => hidingSpot != null;
         public float Stamina01 => stamina;
         public bool IsSprinting { get; private set; }
+
+        /// <summary>추격전 동안 달리기 체력이 줄지 않는다.</summary>
+        public bool Adrenaline { get; set; }
         public bool IsExhausted => exhausted;
 
         /// <summary>0~1. 공포 상황에서 카메라를 미세하게 떨게 한다.</summary>
@@ -146,7 +149,7 @@ namespace RecordedRoom.Player
 
         void UpdateStamina(float dt, bool sprinting)
         {
-            if (sprinting)
+            if (sprinting && !Adrenaline)
             {
                 stamina -= dt / sprintSeconds;
                 if (stamina <= 0f) { stamina = 0f; exhausted = true; }

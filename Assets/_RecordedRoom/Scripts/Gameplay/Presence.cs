@@ -62,6 +62,8 @@ namespace RecordedRoom.Gameplay
         float repathTimer;
         float captionTimer;
         float lungeUntil;
+        bool chase;
+        float chaseHoldUntil;
         float nextLunge;
         bool frozen;
 
@@ -127,7 +129,7 @@ namespace RecordedRoom.Gameplay
                 // 숨은 사람은 숨소리가 바로 옆에서 들렸을 때만 찾아낸다
                 bool heardBreath = Time.time - lastHeardTime < 1.5f
                                    && (lastHeard - player.transform.position).sqrMagnitude < 1.5f;
-                if (dist < findHiddenRadius && heardBreath) { Catch(); return; }
+                if (dist < findHiddenRadius && (heardBreath || chase)) { Catch(); return; }
             }
             else
             {
@@ -164,10 +166,12 @@ namespace RecordedRoom.Gameplay
 
         void UpdateHunt(float dist, float dt)
         {
-            bool canTrack = !player.IsHidden && dist < huntTrackRadius;
+            bool canTrack = chase || (!player.IsHidden && dist < huntTrackRadius);
+            // 추격 시작 직후엔 잠깐 멈춰 비명을 지른다 (도망칠 틈)
+            if (chase) agent.isStopped = Time.time < chaseHoldUntil;
 
             // 가까워지면 갑자기 속도를 붙여 덮친다
-            if (canTrack && dist < lungeRange && Time.time >= nextLunge)
+            if (!chase && canTrack && dist < lungeRange && Time.time >= nextLunge)
             {
                 lungeUntil = Time.time + lungeSeconds;
                 nextLunge = Time.time + lungeCooldown;
@@ -274,6 +278,18 @@ namespace RecordedRoom.Gameplay
 
         /// <summary>밤이 지날수록 빨라진다.</summary>
         public void ApplyNight(int night) => huntSpeed += 0.12f * (night - 1);
+
+        /// <summary>추격전: 등 뒤에서 나타나 끝까지 쫓아온다.</summary>
+        public void StartChase(Vector3 spawn, float speed = 3.15f, float holdSeconds = 2.5f)
+        {
+            Dormant = false;
+            chase = true;
+            chaseHoldUntil = Time.time + holdSeconds;
+            huntSpeed = speed;
+            if (agent.isOnNavMesh) agent.Warp(spawn);
+            else transform.position = spawn;
+            Enter(State.Hunt);
+        }
 
         public void Freeze()
         {

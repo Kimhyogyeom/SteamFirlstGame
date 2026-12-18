@@ -117,7 +117,8 @@ namespace RecordedRoom
             SetDormant(false);
             PlayerPrefs.SetInt(DoneKey, 1);
             hud.SetTutorial(null, null);
-            hud.ShowHint(Loc.T("tut.go"), 8f);
+            var chapter = Chapter.ChapterObjectives.Instance;
+            hud.ShowHint(chapter ? chapter.Text : Loc.T("tut.go"), 8f);
         }
 
         void SetDormant(bool dormant)

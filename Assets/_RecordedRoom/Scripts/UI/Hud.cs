@@ -262,6 +262,7 @@ namespace RecordedRoom.UI
         public void ShowEnd(string title, string sub, float fadeSeconds)
         {
             SetPrompt(null);
+            SetTutorial(null, null);
             hint.text = string.Empty;
             recorderText.text = string.Empty;
             introUntil = 0f;
@@ -273,6 +274,12 @@ namespace RecordedRoom.UI
         public void UpdateRecorder(TapeRecorder rec)
         {
             // 0.1초 단위 또는 언어가 바뀔 때만 문자열을 새로 만든다
+            if (!rec.Owned)
+            {
+                if (recorderText.text.Length > 0) recorderText.text = string.Empty;
+                recorderKey = -1;
+                return;
+            }
             int tenths = Mathf.FloorToInt(rec.Elapsed * 10f);
             int key = ((Loc.Version * 4 + (int)rec.CurrentMode) * 1000 + tenths) * 1000 + Mathf.FloorToInt(rec.TapeLength * 10f);
             if (key == recorderKey) return;

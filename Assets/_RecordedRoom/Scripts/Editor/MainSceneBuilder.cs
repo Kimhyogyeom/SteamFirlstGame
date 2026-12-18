@@ -1,6 +1,7 @@
 using System.IO;
 using RecordedRoom.Gameplay;
 using RecordedRoom.Player;
+using RecordedRoom.Chapter;
 using RecordedRoom.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -24,8 +25,15 @@ namespace RecordedRoom.EditorTools
         const string DreadVolumePath = Root + "/Settings/DreadVolume.asset";
         const string MatFolder = Root + "/Art/Materials";
 
-        [MenuItem("RecordedRoom/Build Main Scene")]
-        public static void Build()
+        const string Chapter1Path = Root + "/Scenes/Chapter1.unity";
+
+        [MenuItem("RecordedRoom/Build Chapter 1 Scene")]
+        public static void BuildChapter1() => BuildScene(Chapter1Path, true);
+
+        [MenuItem("RecordedRoom/Build Main Scene (Random Nights)")]
+        public static void Build() => BuildScene(ScenePath, false);
+
+        static void BuildScene(string scenePath, bool chapter)
         {
             EnsureFolder(Root, "Scenes");
             EnsureFolder(Root, "Settings");
@@ -40,22 +48,25 @@ namespace RecordedRoom.EditorTools
             SetupLighting();
 
             var player = PlacePlayer();
-            var presence = PlacePresence();
-            var generator = new GameObject("ApartmentGenerator").AddComponent<ApartmentGenerator>();
+            var presence = PlacePresence(chapter);
+            ApartmentGenerator generator = chapter
+                ? new GameObject("Chapter1Builder").AddComponent<Chapter1Builder>()
+                : new GameObject("ApartmentGenerator").AddComponent<ApartmentGenerator>();
             var so = new SerializedObject(generator);
             so.FindProperty("catalog").objectReferenceValue = catalog;
             so.FindProperty("player").objectReferenceValue = player.transform;
             so.FindProperty("presence").objectReferenceValue = presence;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            PlaceDirector();
+            PlaceDirector(chapter);
             PlaceVolume();
             PlaceDreadVolume();
 
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            EditorSceneManager.SaveScene(scene, scenePath);
+            // 챕터 1이 본편(첫 장면), 무작위 집은 덤 모드
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Chapter1Path, true), new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log($"{GameDirector.LogTag} 게임 씬 생성 완료: {ScenePath}");
+            Debug.Log($"{GameDirector.LogTag} 게임 씬 생성 완료: {scenePath}");
         }
 
         // ---------- 카탈로그 ----------
@@ -84,6 +95,10 @@ namespace RecordedRoom.EditorTools
             catalog.laminate = PolyHavenSetup.SurfaceMaterial("laminate_floor_02");
             catalog.tiles = PolyHavenSetup.SurfaceMaterial("dirty_tiles");
             catalog.ceiling = PolyHavenSetup.SurfaceMaterial("ceiling_interior");
+            catalog.carpet = PolyHavenSetup.SurfaceMaterial("dirty_carpet");
+            catalog.blackPlanks = PolyHavenSetup.SurfaceMaterial("black_painted_planks");
+            catalog.concrete = PolyHavenSetup.SurfaceMaterial("concrete_floor_painted");
+            catalog.rubber = PolyHavenSetup.SurfaceMaterial("rubber_tiles");
 
             catalog.trim = Mat("Trim", new Color(0.7f, 0.7f, 0.7f), 0.25f, "DarkWood", new Vector2(2f, 0.2f));
             catalog.door = Mat("Door", Color.white, 0.2f, "Door", Vector2.one);
@@ -322,7 +337,7 @@ namespace RecordedRoom.EditorTools
 
         // ---------- 그것 ----------
 
-        static GameObject PlacePresence()
+        static GameObject PlacePresence(bool chapter)
         {
             var go = new GameObject("Presence");
             var agent = go.AddComponent<NavMeshAgent>();
@@ -332,18 +347,18 @@ namespace RecordedRoom.EditorTools
             agent.angularSpeed = 360f;
             agent.acceleration = 8f;
             agent.stoppingDistance = 0.2f;
-            Ref(go.AddComponent<Presence>(), "body", BuildFigure(go.transform));
+            Ref(go.AddComponent<Presence>(), "body", chapter ? BuildMascot(go.transform) : BuildFigure(go.transform));
             go.SetActive(false); // 집이 다 만들어진 뒤 생성기가 켠다
             return go;
         }
 
-        static void PlaceDirector()
+        static void PlaceDirector(bool chapter)
         {
             var go = new GameObject("GameDirector");
             go.AddComponent<GameDirector>();
             var apparition = new GameObject("Apparition");
             apparition.transform.position = new Vector3(0f, -20f, 0f);
-            Ref(go.GetComponent<ScareDirector>(), "apparition", BuildFigure(apparition.transform));
+            Ref(go.GetComponent<ScareDirector>(), "apparition", chapter ? BuildMascot(apparition.transform) : BuildFigure(apparition.transform));
         }
 
         // 마르고 키 큰 인간형 실루엣 (약 2.2m, 팔이 무릎까지)
@@ -362,6 +377,67 @@ namespace RecordedRoom.EditorTools
             var rightArm = Arm("RightArm", t, 0.22f, mat);
             Part(PrimitiveType.Cylinder, "LeftLeg", t, new Vector3(-0.1f, 0.45f, 0f), new Vector3(0.075f, 0.45f, 0.075f), Vector3.zero, mat);
             Part(PrimitiveType.Cylinder, "RightLeg", t, new Vector3(0.1f, 0.45f, 0f), new Vector3(0.075f, 0.45f, 0.075f), Vector3.zero, mat);
+
+            var figure = body.AddComponent<PresenceBody>();
+            var so = new SerializedObject(figure);
+            so.FindProperty("leftArm").objectReferenceValue = leftArm;
+            so.FindProperty("rightArm").objectReferenceValue = rightArm;
+            so.FindProperty("head").objectReferenceValue = head;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return figure;
+        }
+
+        /// <summary>
+        /// 뭉이: 90년대 어린이 프로그램의 구름 양 마스코트 인형. 때 탄 흰 솜털, 꿰매진 눈, 귀까지 찢어진 웃는 입.
+        /// 키 2.3m, 가늘고 긴 팔다리. (임시 모형 — 나중에 Mixamo 캐릭터로 교체)
+        /// </summary>
+        static PresenceBody BuildMascot(Transform parent)
+        {
+            var felt = Mat("MascotFelt", new Color(0.72f, 0.69f, 0.62f), 0.08f, null, Vector2.one);
+            var dark = Mat("MascotDark", new Color(0.02f, 0.015f, 0.015f), 0.4f, null, Vector2.one);
+            var gum = Mat("MascotMouth", new Color(0.25f, 0.03f, 0.04f), 0.6f, null, Vector2.one);
+            var body = new GameObject("Body");
+            body.transform.SetParent(parent, false);
+            var t = body.transform;
+
+            // 다리 (가늘고 길다)
+            Part(PrimitiveType.Cylinder, "LeftLeg", t, new Vector3(-0.13f, 0.5f, 0f), new Vector3(0.09f, 0.5f, 0.09f), Vector3.zero, felt);
+            Part(PrimitiveType.Cylinder, "RightLeg", t, new Vector3(0.13f, 0.5f, 0f), new Vector3(0.09f, 0.5f, 0.09f), Vector3.zero, felt);
+            // 몸통: 뭉게구름처럼 솜뭉치를 겹친다
+            Vector3[] puffs = { new Vector3(0f, 1.25f, 0f), new Vector3(-0.2f, 1.35f, 0.05f), new Vector3(0.2f, 1.33f, 0.02f), new Vector3(0f, 1.5f, 0.06f), new Vector3(-0.12f, 1.1f, 0.05f), new Vector3(0.14f, 1.12f, -0.03f) };
+            float[] sizes = { 0.55f, 0.38f, 0.4f, 0.42f, 0.34f, 0.33f };
+            for (int i = 0; i < puffs.Length; i++)
+                Part(PrimitiveType.Sphere, "Puff", t, puffs[i], Vector3.one * sizes[i], Vector3.zero, felt);
+            Part(PrimitiveType.Cylinder, "Neck", t, new Vector3(0f, 1.72f, 0.03f), new Vector3(0.08f, 0.1f, 0.08f), new Vector3(15f, 0f, 0f), felt);
+
+            // 머리: 큰 솜뭉치 + 꼬인 뿔 대신 둥근 귀
+            var head = Pivot("Head", t, new Vector3(0f, 1.85f, 0.06f));
+            Part(PrimitiveType.Sphere, "Skull", head, new Vector3(0f, 0.2f, 0f), new Vector3(0.5f, 0.46f, 0.44f), Vector3.zero, felt);
+            Part(PrimitiveType.Sphere, "PuffL", head, new Vector3(-0.2f, 0.36f, -0.02f), Vector3.one * 0.24f, Vector3.zero, felt);
+            Part(PrimitiveType.Sphere, "PuffR", head, new Vector3(0.21f, 0.34f, 0f), Vector3.one * 0.25f, Vector3.zero, felt);
+            Part(PrimitiveType.Sphere, "EarL", head, new Vector3(-0.29f, 0.2f, 0f), new Vector3(0.08f, 0.18f, 0.12f), new Vector3(0f, 0f, 35f), felt);
+            Part(PrimitiveType.Sphere, "EarR", head, new Vector3(0.29f, 0.2f, 0f), new Vector3(0.08f, 0.18f, 0.12f), new Vector3(0f, 0f, -35f), felt);
+            // 꿰매진 눈 (X 자 바늘땀)
+            foreach (float x in new[] { -0.11f, 0.11f })
+            {
+                Part(PrimitiveType.Cube, "Stitch", head, new Vector3(x, 0.27f, 0.215f), new Vector3(0.09f, 0.012f, 0.01f), new Vector3(0f, 0f, 40f), dark);
+                Part(PrimitiveType.Cube, "Stitch", head, new Vector3(x, 0.27f, 0.215f), new Vector3(0.09f, 0.012f, 0.01f), new Vector3(0f, 0f, -40f), dark);
+            }
+            // 귀까지 찢어진 웃는 입과 이빨
+            Part(PrimitiveType.Sphere, "Mouth", head, new Vector3(0f, 0.1f, 0.19f), new Vector3(0.36f, 0.09f, 0.1f), Vector3.zero, gum);
+            for (int i = 0; i < 7; i++)
+            {
+                float x = -0.14f + i * 0.047f;
+                Part(PrimitiveType.Cube, "Tooth", head, new Vector3(x, 0.125f, 0.235f), new Vector3(0.025f, 0.035f, 0.012f), Vector3.zero, felt);
+            }
+
+            // 팔: 무릎 아래까지 늘어지고, 끝은 뭉툭한 장갑
+            var leftArm = Pivot("LeftArm", t, new Vector3(-0.3f, 1.55f, 0f));
+            Part(PrimitiveType.Cylinder, "Upper", leftArm, new Vector3(0f, -0.6f, 0f), new Vector3(0.07f, 0.6f, 0.07f), Vector3.zero, felt);
+            Part(PrimitiveType.Sphere, "Mitten", leftArm, new Vector3(0f, -1.25f, 0f), new Vector3(0.14f, 0.18f, 0.1f), Vector3.zero, felt);
+            var rightArm = Pivot("RightArm", t, new Vector3(0.3f, 1.55f, 0f));
+            Part(PrimitiveType.Cylinder, "Upper", rightArm, new Vector3(0f, -0.6f, 0f), new Vector3(0.07f, 0.6f, 0.07f), Vector3.zero, felt);
+            Part(PrimitiveType.Sphere, "Mitten", rightArm, new Vector3(0f, -1.25f, 0f), new Vector3(0.14f, 0.18f, 0.1f), Vector3.zero, felt);
 
             var figure = body.AddComponent<PresenceBody>();
             var so = new SerializedObject(figure);

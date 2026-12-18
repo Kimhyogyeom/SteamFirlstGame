@@ -16,6 +16,14 @@
 - 디버그: 에디터·개발 빌드에서 Ctrl+M → 마우스 해제 + 그것 상태 표시.
 - 목표 구조: 매일 밤 무작위 의뢰(방 조합), 귀신 여러 종, 장비 업그레이드, 여러 엔딩 → 플레이타임 6~15시간.
 
+## 본편: 챕터형 (파피 플레이타임처럼 '구조'만 참고, 내용은 전부 오리지널)
+- 챕터 1 「방송 종료」: 문 닫은 '해바라기 어린이 방송국'(1999). 마스코트 '뭉이'(눈이 꿰매진 구름 양 인형, 노래를 따라 움직임).
+- 씬 `Assets/_RecordedRoom/Scenes/Chapter1.unity`, 메뉴 `RecordedRoom/Build Chapter 1 Scene`. 맵 배치는 `Chapter/Chapter1Builder.cs`(ApartmentGenerator 상속).
+- 진행: 녹음기 → 퓨즈 3개 → 두꺼비집(전기) → 음향실 암호 녹음 → 조정실 음성잠금 → 마스터 테이프 → 추격전·현관 탈출. `ChapterObjectives`가 단계·체크포인트(전기, 추격) 관리.
+- 스피커(TapeDeck)에 테이프를 틀면 뭉이를 유인할 수 있다.
+- 무작위 집(밤) 모드는 `Main.unity`로 남겨 둠(덤 모드).
+- 괴물 모델: Mixamo로 교체 예정(사용자가 직접 다운로드 필요).
+
 ## 코드 구조
 - `Assets/_RecordedRoom/Scripts/` (asmdef `RecordedRoom`, 에디터는 `RecordedRoom.Editor`), namespace `RecordedRoom.*`, 로그 태그 `[RecordedRoom]`.
 - 게임 씬은 `Assets/_RecordedRoom/Scenes/Main.unity`, 메뉴 `RecordedRoom/Build Main Scene`으로 다시 만든다 (손으로 고친 내용은 덮어써짐).

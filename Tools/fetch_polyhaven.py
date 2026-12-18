@@ -27,6 +27,11 @@ SURFACES = [
     "laminate_floor_02",    # 방 바닥
     "dirty_tiles",          # 화장실·부엌 타일
     "ceiling_interior",     # 천장
+    # 방송국 (챕터 1)
+    "dirty_carpet",         # 로비·사무실 카펫
+    "black_painted_planks", # 스튜디오 벽
+    "concrete_floor_painted", # 스튜디오·창고 바닥
+    "rubber_tiles",         # 음향실 바닥
 ]
 
 MODELS = [
@@ -44,6 +49,11 @@ MODELS = [
     "plastic_broom", "dustpan", "tea_set_01",
     # 유품·손에 드는 물건
     "vintage_pocket_watch", "cassette_player", "portable_cassette_player", "vintage_flashlight",
+    # 방송국 (챕터 1)
+    "metal_office_desk", "SchoolChair_01", "plastic_monobloc_chair_01", "clipboard", "office_notepads",
+    "flood_lights", "projector_screen", "standing_chalkboard_01", "vintage_video_camera", "rubber_duck_toy",
+    "garden_gnome", "industrial_storage_cart", "vintage_radio_transceiver", "Megaphone_01", "ornate_mirror_01",
+    "wooden_crate_01", "power_box_01", "security_camera_01", "ladder_sectioned_01",
 ]
 
 

@@ -146,6 +146,43 @@ namespace RecordedRoom
                 "목표 — 유품을 모두 수습하고 현관으로 나가기.\n" +
                 "'그것'은 보이지 않고 눈도 없다. 소리가 난 곳으로 온다. 녹음한 뒤 재생하면 그것이 있던 곳이 보인다."),
             ["pause.footer"] = ("[Esc] Resume        [T] Show the tutorial again        [Enter] Restart", "[Esc] 계속하기        [T] 튜토리얼 다시 보기        [Enter] 처음부터"),
+            // ---------- 챕터 1 「방송 종료」 ----------
+            ["ch1.title"] = ("CHAPTER 1 — SIGN-OFF", "챕터 1 — 방송 종료"),
+            ["ch1.sub"] = ("Sunflower Kids Broadcasting went off the air in a single night in 1999.\nTonight, someone has to bring back its master tape.",
+                           "1999년, 해바라기 어린이 방송국은 하룻밤 사이에 방송을 멈췄다.\n오늘 밤, 누군가는 그 마스터 테이프를 가져와야 한다."),
+            ["obj.FindRecorder"] = ("Find the security office. Something in there is still recording.", "경비실을 찾아라. 그곳에서 무언가 아직 녹음 중이다."),
+            ["obj.FindFuses"] = ("The power is dead. Find fuses for the fuse box   {0} / {1}", "전기가 끊겼다. 두꺼비집에 꽂을 퓨즈를 찾아라   {0} / {1}"),
+            ["obj.InsertFuses"] = ("Put the fuses into the fuse box in the hallway.", "복도의 두꺼비집에 퓨즈를 꽂아라."),
+            ["obj.RecordPassword"] = ("The control room is voice-locked. A speaker in the sound room repeats the password — record it up close.",
+                                      "조정실 문은 음성 잠금이다. 음향실 스피커가 암호를 반복한다 — 가까이에서 녹음하라."),
+            ["obj.PlayPassword"] = ("Play the recording next to the control room lock.", "조정실 잠금 장치 옆에서 녹음을 재생하라."),
+            ["obj.TakeTape"] = ("Take the master tape.", "마스터 테이프를 챙겨라."),
+            ["obj.Escape"] = ("RUN. Get out through the front door!", "달려라. 현관으로 빠져나가라!"),
+
+            ["pickup.prompt"] = ("[E] Take the {0}", "[E] {0} 챙기기"),
+            ["pickup.recorder"] = ("tape recorder", "녹음기"),
+            ["pickup.fuse"] = ("fuse", "퓨즈"),
+            ["pickup.mastertape"] = ("master tape", "마스터 테이프"),
+            ["fusebox.missing"] = ("Fuse box — fuses {0} / {1}", "두꺼비집 — 퓨즈 {0} / {1}"),
+            ["fusebox.insert"] = ("[E] Insert the fuses", "[E] 퓨즈 꽂기"),
+            ["fusebox.done"] = ("The power is back on.", "전기가 들어왔다."),
+            ["voicelock.nopower"] = ("Voice lock — no power", "음성 잠금 — 전원 없음"),
+            ["voicelock.ready"] = ("Voice lock — play the password here", "음성 잠금 — 여기서 암호를 재생하라"),
+            ["deck.ready"] = ("[E] Play your tape on this speaker — it will draw Mungi here", "[E] 이 스피커로 테이프 틀기 — 뭉이를 이곳으로 끌어들인다"),
+            ["deck.empty"] = ("Speaker — record something first", "스피커 — 먼저 무언가를 녹음하라"),
+            ["deck.playing"] = ("The speaker is blaring...", "스피커가 쩌렁쩌렁 울린다..."),
+
+            ["cap.voice"] = ("[speaker: \"Sing along with Mungi!\" — a music-box tune]", "[스피커: \"뭉이랑 같이 노래해요!\" — 오르골 멜로디]"),
+            ["cap.lockBeep"] = ("[the lock beeps: \"Say the password.\"]", "[잠금 장치: \"암호를 말씀하세요.\"]"),
+            ["cap.lockDead"] = ("[the lock is dead]", "[잠금 장치는 꺼져 있다]"),
+            ["cap.unlocked"] = ("[the lock clicks open]", "[철컥 — 잠금이 풀렸다]"),
+            ["cap.speaker"] = ("[the speaker blares your tape]", "[스피커에서 테이프 소리가 쩌렁쩌렁 울린다]"),
+            ["cap.powerOn"] = ("[the power hums back on... and something laughs]", "[윙 — 전기가 돌아왔다... 어디선가 웃음소리]"),
+            ["end.caught.checkpoint"] = ("[Enter] Try again from the last checkpoint", "[Enter] 마지막 체크포인트부터 다시"),
+            ["end.ch1"] = ("CHAPTER 1 COMPLETE", "챕터 1 완료"),
+            ["end.ch1.sub"] = ("You got out with the master tape.\nBut Mungi heard your voice. Mungi remembers voices.\n[Enter] Play again",
+                               "마스터 테이프를 들고 빠져나왔다.\n하지만 뭉이는 당신의 목소리를 들었다. 뭉이는 목소리를 기억한다.\n[Enter] 다시 하기"),
+
             ["debug.on"] = ("DEBUG — cursor free  [Ctrl+M]", "디버그 — 마우스 해제  [Ctrl+M]"),
         };
     }
