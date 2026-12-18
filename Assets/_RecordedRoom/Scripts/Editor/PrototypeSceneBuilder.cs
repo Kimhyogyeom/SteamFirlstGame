@@ -24,7 +24,9 @@ namespace RecordedRoom.EditorTools
         const float WallThickness = 0.15f;
         const float DoorHeight = 2.1f;
 
-        static Material wallMat, floorMat, ceilingMat, furnitureMat, keepsakeMat, doorMat;
+        const string DreadVolumePath = Root + "/Settings/DreadVolume.asset";
+
+        static Material wallMat, floorMat, ceilingMat, furnitureMat, keepsakeMat, doorMat, ghostMat;
 
         [MenuItem("RecordedRoom/Build Prototype Scene")]
         public static void Build()
@@ -53,6 +55,7 @@ namespace RecordedRoom.EditorTools
             PlacePresence();
             new GameObject("GameDirector").AddComponent<GameDirector>();
             PlaceVolume();
+            PlaceDreadVolume();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
 
@@ -121,17 +124,17 @@ namespace RecordedRoom.EditorTools
 
         static void PlaceKeepsakes(Transform parent)
         {
-            Keepsake(parent, "낡은 사진첩", new Vector3(1.2f, 0.7f, 8.8f));
-            Keepsake(parent, "멈춘 손목시계", new Vector3(9.0f, 0.85f, 2.0f));
-            Keepsake(parent, "이름 없는 테이프", new Vector3(11.4f, 0.8f, 6.0f));
+            Keepsake(parent, "item.photoalbum", new Vector3(1.2f, 0.7f, 8.8f));
+            Keepsake(parent, "item.watch", new Vector3(9.0f, 0.85f, 2.0f));
+            Keepsake(parent, "item.tape", new Vector3(11.4f, 0.8f, 6.0f));
         }
 
-        static void Keepsake(Transform parent, string displayName, Vector3 position)
+        static void Keepsake(Transform parent, string nameKey, Vector3 position)
         {
-            var go = Box("Keepsake_" + displayName, parent, position, new Vector3(0.3f, 0.18f, 0.25f), keepsakeMat);
+            var go = Box("Keepsake_" + nameKey, parent, position, new Vector3(0.3f, 0.18f, 0.25f), keepsakeMat);
             var keepsake = go.AddComponent<Keepsake>();
             var so = new SerializedObject(keepsake);
-            so.FindProperty("displayName").stringValue = displayName;
+            so.FindProperty("nameKey").stringValue = nameKey;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -173,9 +176,7 @@ namespace RecordedRoom.EditorTools
 
         static void PlaceVolume()
         {
-            AssetDatabase.DeleteAsset(VolumePath);
-            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            AssetDatabase.CreateAsset(profile, VolumePath);
+            var profile = NewProfile(VolumePath);
 
             var vignette = profile.Add<Vignette>(true);
             vignette.intensity.Override(0.42f);
@@ -190,7 +191,50 @@ namespace RecordedRoom.EditorTools
             bloom.intensity.Override(0.3f);
             var chroma = profile.Add<ChromaticAberration>(true);
             chroma.intensity.Override(0.15f);
+            SaveProfile(profile);
 
+            var volume = new GameObject("PostProcess").AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.sharedProfile = profile;
+        }
+
+        // 그것이 가까울 때 덧씌워지는 효과. 가중치는 DreadEffect가 실시간으로 조절한다.
+        static void PlaceDreadVolume()
+        {
+            var profile = NewProfile(DreadVolumePath);
+            var vignette = profile.Add<Vignette>(true);
+            vignette.intensity.Override(0.62f);
+            vignette.smoothness.Override(0.8f);
+            vignette.color.Override(new Color(0.22f, 0f, 0f));
+            profile.Add<ChromaticAberration>(true).intensity.Override(1f);
+            profile.Add<LensDistortion>(true).intensity.Override(-0.35f);
+            var grain = profile.Add<FilmGrain>(true);
+            grain.type.Override(FilmGrainLookup.Large02);
+            grain.intensity.Override(1f);
+            var color = profile.Add<ColorAdjustments>(true);
+            color.saturation.Override(-70f);
+            color.postExposure.Override(-0.4f);
+            SaveProfile(profile);
+
+            var go = new GameObject("DreadVolume");
+            var volume = go.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 1f;
+            volume.weight = 0f;
+            volume.sharedProfile = profile;
+            go.AddComponent<DreadEffect>();
+        }
+
+        static VolumeProfile NewProfile(string path)
+        {
+            AssetDatabase.DeleteAsset(path);
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, path);
+            return profile;
+        }
+
+        static void SaveProfile(VolumeProfile profile)
+        {
             foreach (var component in profile.components)
             {
                 component.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
@@ -198,10 +242,6 @@ namespace RecordedRoom.EditorTools
             }
             EditorUtility.SetDirty(profile);
             AssetDatabase.SaveAssets();
-
-            var volume = new GameObject("PostProcess").AddComponent<Volume>();
-            volume.isGlobal = true;
-            volume.sharedProfile = profile;
         }
 
         // ---------- 플레이어와 그것 ----------
@@ -244,6 +284,7 @@ namespace RecordedRoom.EditorTools
             SetRef(go.AddComponent<FirstPersonController>(), "cameraPivot", pivot.transform);
             SetRef(go.AddComponent<Interactor>(), "viewCamera", pivot.transform);
             SetRef(go.AddComponent<Flashlight>(), "beam", beam);
+            SetRef(go.AddComponent<EchoVisualizer>(), "ghostMaterial", ghostMat);
             go.AddComponent<TapeRecorder>();
         }
 
@@ -342,6 +383,15 @@ namespace RecordedRoom.EditorTools
             furnitureMat = Mat("Furniture", new Color(0.18f, 0.15f, 0.13f), 0.15f);
             doorMat = Mat("Door", new Color(0.25f, 0.12f, 0.08f), 0.2f);
             keepsakeMat = Mat("Keepsake", new Color(0.6f, 0.55f, 0.4f), 0.3f, new Color(0.12f, 0.1f, 0.06f));
+
+            // 소리 흔적용: 투명 + 정점색/_Color 지원 + 안개 영향 없음
+            const string ghostPath = Root + "/Art/Materials/EchoGhost.mat";
+            ghostMat = AssetDatabase.LoadAssetAtPath<Material>(ghostPath);
+            if (!ghostMat)
+            {
+                ghostMat = new Material(Shader.Find("Sprites/Default"));
+                AssetDatabase.CreateAsset(ghostMat, ghostPath);
+            }
         }
 
         static Material Mat(string name, Color color, float smoothness, Color? emission = null)

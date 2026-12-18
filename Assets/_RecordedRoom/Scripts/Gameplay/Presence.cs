@@ -49,9 +49,11 @@ namespace RecordedRoom.Gameplay
         float breathTimer;
         float whisperTimer;
         float repathTimer;
+        float captionTimer;
         bool frozen;
 
         public bool IsHunting => state == State.Hunt && !frozen;
+        public float DistanceToPlayer { get; private set; } = float.MaxValue;
 
         void Awake()
         {
@@ -98,11 +100,12 @@ namespace RecordedRoom.Gameplay
             Vector3 toPlayer = player.position - transform.position;
             toPlayer.y = 0f;
             float dist = toPlayer.magnitude;
+            DistanceToPlayer = dist;
 
             if (dist < killRadius)
             {
                 Freeze();
-                if (GameDirector.Instance) GameDirector.Instance.OnCaught();
+                if (GameDirector.Instance) GameDirector.Instance.OnCaught(this);
                 return;
             }
 
@@ -200,6 +203,14 @@ namespace RecordedRoom.Gameplay
 
             float target = hunting ? 0.7f : Mathf.InverseLerp(nearBreathRange, 1.2f, dist) * 0.45f;
             nearBreath.volume = Mathf.MoveTowards(nearBreath.volume, target, dt);
+
+            // 실제로 들리는 숨소리는 자막으로도 알린다
+            captionTimer -= dt;
+            if (nearBreath.volume > 0.15f && captionTimer <= 0f)
+            {
+                captionTimer = 2.5f;
+                CaptionBus.Show("cap.nearBreath", transform.position, CaptionStyle.Live);
+            }
         }
 
         public void Freeze()

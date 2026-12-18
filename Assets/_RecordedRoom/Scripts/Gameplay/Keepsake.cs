@@ -6,17 +6,26 @@ namespace RecordedRoom.Gameplay
     /// <summary>수습해야 하는 유품. 주울 때 작은 소리가 난다.</summary>
     public class Keepsake : MonoBehaviour, IInteractable
     {
-        [SerializeField] string displayName = "유품";
+        [Tooltip("Loc 번역 키 (예: item.watch)")]
+        [SerializeField] string nameKey = "item.photoalbum";
         [SerializeField] float pickupNoiseRadius = 3f;
 
         string prompt;
+        int promptVersion = -1;
 
-        public string DisplayName => displayName;
-        public string Prompt => prompt;
+        public string DisplayName => Loc.T(nameKey);
 
-        void Awake()
+        public string Prompt
         {
-            prompt = $"[E] {displayName} 수습하기";
+            get
+            {
+                if (promptVersion != Loc.Version)
+                {
+                    promptVersion = Loc.Version;
+                    prompt = string.Format(Loc.T("keepsake.prompt"), DisplayName);
+                }
+                return prompt;
+            }
         }
 
         public void Interact()

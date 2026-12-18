@@ -7,16 +7,32 @@ namespace RecordedRoom.UI
     /// <summary>시제품용 화면 표시. 런타임에 직접 만들어 씬 설정을 단순하게 유지한다.</summary>
     public class Hud : MonoBehaviour
     {
-        static readonly Color RecordColor = new Color(1f, 0.3f, 0.3f);
-        static readonly Color PlayColor = new Color(1f, 0.8f, 0.4f);
-        static readonly Color IdleColor = new Color(0.8f, 0.8f, 0.8f);
+        const int CaptionSlots = 4;
+        const float CaptionSeconds = 2.6f;
 
+        static readonly Color RecordColor = new Color(1f, 0.32f, 0.3f);
+        static readonly Color PlayColor = new Color(1f, 0.8f, 0.4f);
+        static readonly Color IdleColor = new Color(0.78f, 0.78f, 0.76f);
+        static readonly Color TapeCaptionColor = new Color(1f, 0.82f, 0.5f);
+        static readonly Color LiveCaptionColor = new Color(1f, 0.55f, 0.5f);
+
+        struct Caption
+        {
+            public string Key;
+            public CaptionStyle Style;
+            public float Until;
+        }
+
+        readonly Caption[] captions = new Caption[CaptionSlots];
+        Text[] captionTexts;
         Font font;
-        Text objective, recorderText, prompt, hint, endTitle, endSub;
+        Text objective, recorderText, prompt, hint, bigTitle, bigSub;
         Image fade;
+        Transform listener;
         string promptCache;
         int recorderKey = -1;
         float hintUntil;
+        float introUntil;
         float fadeTarget;
         float fadeSpeed = 1f;
 
@@ -36,28 +52,56 @@ namespace RecordedRoom.UI
             scaler.matchWidthOrHeight = 0.5f;
             var root = canvasGo.transform;
 
-            var dot = MakeImage(root, "Dot", new Color(1f, 1f, 1f, 0.5f));
-            dot.rectTransform.sizeDelta = new Vector2(5f, 5f);
+            var dot = MakeImage(root, "Dot", new Color(1f, 1f, 1f, 0.45f));
+            dot.rectTransform.sizeDelta = new Vector2(4f, 4f);
 
-            objective = MakeText(root, new Vector2(0f, 1f), new Vector2(40f, -36f), 30, TextAnchor.UpperLeft, IdleColor);
-            recorderText = MakeText(root, new Vector2(0f, 0f), new Vector2(40f, 36f), 30, TextAnchor.LowerLeft, IdleColor);
+            objective = MakeText(root, new Vector2(0f, 1f), new Vector2(48f, -40f), 28, TextAnchor.UpperLeft, IdleColor);
+            recorderText = MakeText(root, new Vector2(0f, 0f), new Vector2(48f, 40f), 28, TextAnchor.LowerLeft, IdleColor);
             prompt = MakeText(root, new Vector2(0.5f, 0.5f), new Vector2(0f, -90f), 28, TextAnchor.MiddleCenter, Color.white);
-            hint = MakeText(root, new Vector2(0.5f, 0f), new Vector2(0f, 120f), 24, TextAnchor.LowerCenter, new Color(0.85f, 0.85f, 0.85f));
+            hint = MakeText(root, new Vector2(0.5f, 0f), new Vector2(0f, 110f), 23, TextAnchor.LowerCenter, new Color(0.82f, 0.82f, 0.8f));
+
+            captionTexts = new Text[CaptionSlots];
+            for (int i = 0; i < CaptionSlots; i++)
+                captionTexts[i] = MakeText(root, new Vector2(0.5f, 0f), new Vector2(0f, 250f + i * 40f), 27, TextAnchor.LowerCenter, TapeCaptionColor);
 
             fade = MakeImage(root, "Fade", new Color(0f, 0f, 0f, 0f));
             fade.rectTransform.anchorMin = Vector2.zero;
             fade.rectTransform.anchorMax = Vector2.one;
             fade.rectTransform.sizeDelta = Vector2.zero;
 
-            endTitle = MakeText(root, new Vector2(0.5f, 0.5f), new Vector2(0f, 50f), 72, TextAnchor.MiddleCenter, new Color(0.9f, 0.85f, 0.8f));
-            endSub = MakeText(root, new Vector2(0.5f, 0.5f), new Vector2(0f, -50f), 28, TextAnchor.UpperCenter, IdleColor);
-            endTitle.gameObject.SetActive(false);
-            endSub.gameObject.SetActive(false);
+            bigTitle = MakeText(root, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), 64, TextAnchor.MiddleCenter, new Color(0.9f, 0.86f, 0.8f));
+            bigSub = MakeText(root, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), 28, TextAnchor.MiddleCenter, IdleColor);
+            // 기준점을 위쪽에 두어 여러 줄이어도 제목 아래로만 늘어나게 한다
+            var subRect = bigSub.rectTransform;
+            subRect.pivot = new Vector2(0.5f, 1f);
+            bigSub.alignment = TextAnchor.UpperCenter;
+            bigTitle.rectTransform.sizeDelta = new Vector2(1600f, 90f);
+            bigTitle.gameObject.SetActive(false);
+            bigSub.gameObject.SetActive(false);
+        }
+
+        void OnEnable() => CaptionBus.Shown += OnCaption;
+        void OnDisable() => CaptionBus.Shown -= OnCaption;
+
+        void Start()
+        {
+            var cam = Camera.main;
+            if (cam) listener = cam.transform;
         }
 
         void Update()
         {
-            if (hint.text.Length > 0 && Time.time > hintUntil) hint.text = string.Empty;
+            float now = Time.time;
+            if (hint.text.Length > 0 && now > hintUntil) hint.text = string.Empty;
+
+            if (introUntil > 0f && now > introUntil)
+            {
+                introUntil = 0f;
+                bigTitle.gameObject.SetActive(false);
+                bigSub.gameObject.SetActive(false);
+                fadeTarget = 0f;
+                fadeSpeed = 1f / 2.5f;
+            }
 
             var c = fade.color;
             if (!Mathf.Approximately(c.a, fadeTarget))
@@ -65,7 +109,11 @@ namespace RecordedRoom.UI
                 c.a = Mathf.MoveTowards(c.a, fadeTarget, Time.deltaTime * fadeSpeed);
                 fade.color = c;
             }
+
+            UpdateCaptionFade(now);
         }
+
+        // ---------- 공개 API ----------
 
         public void SetObjective(string text) => objective.text = text;
 
@@ -82,31 +130,12 @@ namespace RecordedRoom.UI
             hintUntil = Time.time + seconds;
         }
 
-        public void UpdateRecorder(TapeRecorder rec)
+        public void ShowIntro(string title, string sub, float seconds)
         {
-            // 0.1초 단위로 바뀔 때만 문자열을 새로 만든다
-            int tenths = Mathf.FloorToInt(rec.Elapsed * 10f);
-            int key = (int)rec.CurrentMode * 1000000 + tenths * 1000 + Mathf.FloorToInt(rec.TapeLength * 10f);
-            if (key == recorderKey) return;
-            recorderKey = key;
-
-            switch (rec.CurrentMode)
-            {
-                case TapeRecorder.Mode.Recording:
-                    recorderText.color = RecordColor;
-                    recorderText.text = $"● 녹음 중  {rec.Elapsed:00.0} / {rec.MaxRecordSeconds:0}초   [R] 정지";
-                    break;
-                case TapeRecorder.Mode.Playing:
-                    recorderText.color = PlayColor;
-                    recorderText.text = $"▶ 재생 중  {rec.Elapsed:00.0} / {rec.TapeLength:00.0}초   [Q] 정지";
-                    break;
-                default:
-                    recorderText.color = IdleColor;
-                    recorderText.text = rec.HasTape
-                        ? $"녹음기  테이프 {rec.TapeLength:0.0}초   [Q] 재생   [R] 새로 녹음"
-                        : "녹음기  [R] 녹음 시작";
-                    break;
-            }
+            fade.color = Color.black;
+            fadeTarget = 1f;
+            ShowBigText(title, sub);
+            introUntil = Time.time + seconds;
         }
 
         public void ShowEnd(string title, string sub, float fadeSeconds)
@@ -114,14 +143,104 @@ namespace RecordedRoom.UI
             SetPrompt(null);
             hint.text = string.Empty;
             recorderText.text = string.Empty;
-            fadeTarget = 0.92f;
+            introUntil = 0f;
+            fadeTarget = 0.94f;
             fadeSpeed = 1f / Mathf.Max(0.05f, fadeSeconds);
-            endTitle.text = title;
-            endSub.text = sub;
-            endTitle.gameObject.SetActive(true);
-            endSub.gameObject.SetActive(true);
-            endTitle.transform.SetAsLastSibling();
-            endSub.transform.SetAsLastSibling();
+            ShowBigText(title, sub);
+        }
+
+        public void UpdateRecorder(TapeRecorder rec)
+        {
+            // 0.1초 단위 또는 언어가 바뀔 때만 문자열을 새로 만든다
+            int tenths = Mathf.FloorToInt(rec.Elapsed * 10f);
+            int key = ((Loc.Version * 4 + (int)rec.CurrentMode) * 1000 + tenths) * 1000 + Mathf.FloorToInt(rec.TapeLength * 10f);
+            if (key == recorderKey) return;
+            recorderKey = key;
+
+            switch (rec.CurrentMode)
+            {
+                case TapeRecorder.Mode.Recording:
+                    recorderText.color = RecordColor;
+                    recorderText.text = string.Format(Loc.T("rec.recording"), rec.Elapsed, rec.MaxRecordSeconds);
+                    break;
+                case TapeRecorder.Mode.Playing:
+                    recorderText.color = PlayColor;
+                    recorderText.text = string.Format(Loc.T("rec.playing"), rec.Elapsed, rec.TapeLength);
+                    break;
+                default:
+                    recorderText.color = IdleColor;
+                    recorderText.text = rec.HasTape ? string.Format(Loc.T("rec.idle"), rec.TapeLength) : Loc.T("rec.empty");
+                    break;
+            }
+        }
+
+        // ---------- 자막 ----------
+
+        void OnCaption(string key, Vector3 position, CaptionStyle style)
+        {
+            float now = Time.time;
+            int slot = -1;
+            for (int i = 0; i < CaptionSlots; i++)
+                if (captions[i].Until > now && captions[i].Key == key && captions[i].Style == style) { slot = i; break; }
+
+            if (slot < 0)
+            {
+                float oldest = float.MaxValue;
+                for (int i = 0; i < CaptionSlots; i++)
+                {
+                    if (captions[i].Until <= now) { slot = i; break; }
+                    if (captions[i].Until < oldest) { oldest = captions[i].Until; slot = i; }
+                }
+            }
+
+            captions[slot] = new Caption { Key = key, Style = style, Until = now + CaptionSeconds };
+            var t = captionTexts[slot];
+            string body = Loc.T(key);
+            if (style == CaptionStyle.Tape) body = Loc.T("cap.tape") + " · " + body;
+            t.text = WithArrow(body, position);
+            t.color = style == CaptionStyle.Tape ? TapeCaptionColor : LiveCaptionColor;
+        }
+
+        void UpdateCaptionFade(float now)
+        {
+            for (int i = 0; i < CaptionSlots; i++)
+            {
+                var t = captionTexts[i];
+                if (t.text.Length == 0) continue;
+                float left = captions[i].Until - now;
+                if (left <= 0f) { t.text = string.Empty; continue; }
+                var c = t.color;
+                c.a = Mathf.Clamp01(left / 0.6f);
+                t.color = c;
+            }
+        }
+
+        // 소리가 난 방향을 화살표로 붙인다 (내 시선 기준)
+        string WithArrow(string body, Vector3 position)
+        {
+            if (!listener) return body;
+            Vector3 d = position - listener.position;
+            d.y = 0f;
+            if (d.sqrMagnitude < 0.8f) return "● " + body;
+            Vector3 forward = listener.forward;
+            forward.y = 0f;
+            float angle = Vector3.SignedAngle(forward, d, Vector3.up);
+            float abs = Mathf.Abs(angle);
+            if (abs < 35f) return "▲ " + body;
+            if (abs > 145f) return "▼ " + body;
+            return angle > 0f ? body + " ▶" : "◀ " + body;
+        }
+
+        // ---------- 만들기 ----------
+
+        void ShowBigText(string title, string sub)
+        {
+            bigTitle.text = title;
+            bigSub.text = sub;
+            bigTitle.gameObject.SetActive(true);
+            bigSub.gameObject.SetActive(true);
+            bigTitle.transform.SetAsLastSibling();
+            bigSub.transform.SetAsLastSibling();
         }
 
         Text MakeText(Transform parent, Vector2 anchor, Vector2 position, int size, TextAnchor align, Color color)
@@ -131,7 +250,7 @@ namespace RecordedRoom.UI
             var rt = (RectTransform)go.transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
             rt.anchoredPosition = position;
-            rt.sizeDelta = new Vector2(1400f, 200f);
+            rt.sizeDelta = new Vector2(1600f, 200f);
             var t = go.GetComponent<Text>();
             t.font = font;
             t.fontSize = size;
@@ -140,8 +259,9 @@ namespace RecordedRoom.UI
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.lineSpacing = 1.15f;
             t.text = string.Empty;
-            go.GetComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.8f);
+            go.GetComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.85f);
             return t;
         }
 

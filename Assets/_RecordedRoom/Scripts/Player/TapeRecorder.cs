@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using RecordedRoom.Audio;
+using RecordedRoom.Gameplay;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -9,7 +10,7 @@ namespace RecordedRoom.Player
     /// 핵심 장치. 녹음(R)하는 동안 주변 기척을 위치와 함께 기록하고,
     /// 재생(Q)하면 그 소리를 원래 있던 자리에서 다시 들려준다. 재생 소리는 "그것"도 듣는다.
     /// </summary>
-    [RequireComponent(typeof(FirstPersonController))]
+    [RequireComponent(typeof(FirstPersonController), typeof(EchoVisualizer))]
     public class TapeRecorder : MonoBehaviour
     {
         public enum Mode { Idle, Recording, Playing }
@@ -34,6 +35,7 @@ namespace RecordedRoom.Player
 
         readonly List<EchoEvent> tape = new List<EchoEvent>(256);
         FirstPersonController controller;
+        EchoVisualizer visualizer;
         AudioSource[] voices;
         AudioSource hiss;
         AudioSource ui;
@@ -54,6 +56,7 @@ namespace RecordedRoom.Player
         void Awake()
         {
             controller = GetComponent<FirstPersonController>();
+            visualizer = GetComponent<EchoVisualizer>();
 
             // 재생 소리는 녹음된 월드 위치에서 나야 하므로 플레이어를 따라다니지 않는 별도 오브젝트에 둔다
             voiceRoot = new GameObject("TapeVoices").transform;
@@ -147,6 +150,7 @@ namespace RecordedRoom.Player
             modeStart = Time.time;
             playIndex = 0;
             noiseTimer = 0f;
+            visualizer.ResetTrail();
             hiss.Play();
             ui.PlayOneShot(ProcAudio.Click, 0.6f);
         }
@@ -184,6 +188,10 @@ namespace RecordedRoom.Player
             v.volume = e.Volume;
             v.pitch = Random.Range(0.94f, 1f);
             v.Play();
+
+            visualizer.Show(e.Sound, e.Position);
+            // 내 발소리 자막은 너무 잦아서 생략 (화면 파동으로만 표시)
+            if (e.Sound != EchoSound.PlayerStep) CaptionBus.Show(CaptionBus.KeyFor(e.Sound), e.Position, CaptionStyle.Tape);
         }
 
         void OnEcho(EchoSound sound, Vector3 position, float volume)

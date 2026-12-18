@@ -24,13 +24,36 @@ namespace RecordedRoom.Player
         [SerializeField] float sprintNoise = 9f;
         [SerializeField] float crouchNoise = 0.8f;
 
+        [Header("카메라 연출")]
+        [SerializeField] float bobAmplitude = 0.035f;
+        [SerializeField] float bobFrequency = 5.5f;
+        [Tooltip("Shake 1일 때 흔들림 각도")]
+        [SerializeField] float shakeDegrees = 1.2f;
+
         CharacterController body;
         AudioSource stepSource;
         float pitch;
         float verticalVelocity;
         float strideProgress;
+        float bobPhase;
+        float bobWeight;
 
         public bool InputEnabled { get; set; } = true;
+
+        /// <summary>0~1. 공포 상황에서 카메라를 미세하게 떨게 한다.</summary>
+        public float Shake { get; set; }
+
+        /// <summary>시점을 한 점으로 돌린다 (잡힐 때 연출). blend 0~1.</summary>
+        public void LookToward(Vector3 point, float blend)
+        {
+            Vector3 dir = point - cameraPivot.position;
+            Vector3 flat = new Vector3(dir.x, 0f, dir.z);
+            if (flat.sqrMagnitude < 0.0001f) return;
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flat), blend);
+            float targetPitch = -Mathf.Atan2(dir.y, flat.magnitude) * Mathf.Rad2Deg;
+            pitch = Mathf.Lerp(pitch, targetPitch, blend);
+            cameraPivot.localEulerAngles = new Vector3(pitch, 0f, 0f);
+        }
 
         void Awake()
         {
@@ -53,7 +76,6 @@ namespace RecordedRoom.Player
                 Vector2 look = mouse.delta.ReadValue() * mouseSensitivity;
                 transform.Rotate(0f, look.x, 0f);
                 pitch = Mathf.Clamp(pitch - look.y, -85f, 85f);
-                cameraPivot.localEulerAngles = new Vector3(pitch, 0f, 0f);
             }
 
             var input = new Vector2(
@@ -73,9 +95,29 @@ namespace RecordedRoom.Player
             float targetHeight = crouch ? crouchHeight : standHeight;
             body.height = Mathf.MoveTowards(body.height, targetHeight, dt * 4f);
             body.center = new Vector3(0f, body.height * 0.5f, 0f);
-            cameraPivot.localPosition = new Vector3(0f, body.height - 0.1f, 0f);
 
             UpdateFootsteps(dt, sprint, crouch);
+            UpdateCamera(dt, speed / walkSpeed);
+        }
+
+        void UpdateCamera(float dt, float speedRatio)
+        {
+            Vector3 v = body.velocity;
+            bool moving = body.isGrounded && new Vector2(v.x, v.z).sqrMagnitude > 0.04f;
+            bobWeight = Mathf.MoveTowards(bobWeight, moving ? 1f : 0f, dt * 4f);
+            if (moving) bobPhase += dt * bobFrequency * speedRatio;
+
+            float amp = bobAmplitude * bobWeight * speedRatio;
+            float idleBreath = Mathf.Sin(Time.time * 1.3f) * 0.008f;
+            cameraPivot.localPosition = new Vector3(
+                Mathf.Sin(bobPhase) * amp * 0.5f,
+                body.height - 0.1f + Mathf.Abs(Mathf.Cos(bobPhase)) * amp + idleBreath,
+                0f);
+
+            float t = Time.time * 18f;
+            float shakePitch = (Mathf.PerlinNoise(t, 0.1f) - 0.5f) * 2f * Shake * shakeDegrees;
+            float shakeRoll = (Mathf.PerlinNoise(0.7f, t) - 0.5f) * 2f * Shake * shakeDegrees;
+            cameraPivot.localEulerAngles = new Vector3(pitch + shakePitch, 0f, shakeRoll);
         }
 
         void UpdateFootsteps(float dt, bool sprint, bool crouch)

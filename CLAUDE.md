@@ -16,4 +16,5 @@
 ## 코드 구조
 - `Assets/_RecordedRoom/Scripts/` (asmdef `RecordedRoom`, 에디터는 `RecordedRoom.Editor`), namespace `RecordedRoom.*`, 로그 태그 `[RecordedRoom]`.
 - 시제품 씬은 메뉴 `RecordedRoom/Build Prototype Scene`으로 다시 만든다 (씬을 손으로 고쳤다면 재실행하면 덮어써짐).
+- UI 문구는 `Loc.cs` 번역표(영어 기본, 한국어). 새 문구는 키로 추가한다. 소리는 항상 자막(CaptionBus)과 화면 흔적(EchoVisualizer)으로도 보여준다 (스피커 없이도 플레이 가능해야 함).
 - 효과음은 지금 `ProcAudio`가 코드로 만든 임시 소리. 출시 전 실제 녹음으로 교체.
