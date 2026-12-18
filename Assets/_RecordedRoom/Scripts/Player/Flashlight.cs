@@ -28,6 +28,8 @@ namespace RecordedRoom.Player
             baseIntensity = beam.intensity;
         }
 
+        public bool IsOn => beam.enabled;
+
         /// <summary>0~1. 높을수록 자주 깜빡인다.</summary>
         public void SetInterference(float value) => interference = Mathf.Clamp01(value);
 

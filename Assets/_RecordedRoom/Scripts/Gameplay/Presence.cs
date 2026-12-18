@@ -59,6 +59,9 @@ namespace RecordedRoom.Gameplay
         bool frozen;
 
         public bool IsHunting => state == State.Hunt && !frozen;
+
+        /// <summary>튜토리얼 중: 돌아다니며 기척은 내지만 소리에 반응하거나 공격하지 않는다.</summary>
+        public bool Dormant { get; set; }
         public float DistanceToPlayer { get; private set; } = float.MaxValue;
         public string DebugState => frozen ? "Frozen" : state.ToString();
 
@@ -91,7 +94,7 @@ namespace RecordedRoom.Gameplay
 
         void OnNoise(Vector3 position, float radius)
         {
-            if (frozen) return;
+            if (frozen || Dormant) return;
             if ((position - transform.position).sqrMagnitude > radius * radius) return;
             lastHeard = position;
             lastHeardTime = Time.time;
@@ -108,7 +111,11 @@ namespace RecordedRoom.Gameplay
             float dist = toPlayer.magnitude;
             DistanceToPlayer = dist;
 
-            if (player.IsHidden)
+            if (Dormant)
+            {
+                if (state == State.Hunt) Enter(State.Wander);
+            }
+            else if (player.IsHidden)
             {
                 // 숨은 사람은 숨소리가 바로 옆에서 들렸을 때만 찾아낸다
                 bool heardBreath = Time.time - lastHeardTime < 1.5f
@@ -239,6 +246,13 @@ namespace RecordedRoom.Gameplay
                 captionTimer = 2.5f;
                 CaptionBus.Show("cap.nearBreath", transform.position, CaptionStyle.Live);
             }
+        }
+
+        /// <summary>지금 자리에서 기척을 낸다 (튜토리얼에서 녹음에 확실히 담기게).</summary>
+        public void EmitTell()
+        {
+            EchoBus.Emit(EchoSound.Knock, transform.position + Vector3.up * 1.5f, 1f);
+            EchoBus.Emit(EchoSound.Breath, transform.position + Vector3.up * 1.6f, 0.9f);
         }
 
         public void Freeze()

@@ -60,14 +60,6 @@ namespace RecordedRoom
             ["intro.title"] = ("NIGHT 1 — UNIT 302", "첫째 밤 — 302호"),
             ["intro.sub"] = ("The deceased lived here alone for eleven years.\nRecover what was left behind.",
                              "고인은 이곳에서 11년을 혼자 살았다.\n남겨진 것을 수습하자."),
-            ["hint.controls"] = (
-                "[WASD] Move   [Shift] Run (stamina)   [Ctrl] Crouch   [F] Flashlight   [E] Pick up   [F2] 한국어\n" +
-                "[R] Record   [Q] Play tape — the tape reveals where it has been.\n" +
-                "It has no eyes. It goes where it hears sound. Hide in wardrobes and closets.",
-                "[WASD] 이동   [Shift] 달리기   [Ctrl] 숙이기   [F] 손전등   [E] 줍기   [F2] English\n" +
-                "[R] 녹음   [Q] 테이프 재생 — 테이프를 들으면 그것이 어디 있었는지 알 수 있다.\n" +
-                "그것은 눈이 없다. 소리가 난 곳으로 온다. 옷장이나 벽장에 숨을 수 있다."),
-
             ["objective"] = ("Keepsakes recovered   {0} / {1}", "유품 수습   {0} / {1}"),
             ["keepsake.prompt"] = ("[E] Recover the {0}", "[E] {0} 수습하기"),
             ["keepsake.collected"] = ("Recovered: {0}.", "{0}을(를) 수습했다."),
@@ -111,6 +103,35 @@ namespace RecordedRoom
             ["hide.pantry"] = ("pantry", "찬장"),
             ["hide.hint"] = ("[Space] Hold your breath   [E] Get out\nWhile hiding, it can only find you by your breathing.",
                              "[Space] 숨 참기   [E] 나가기\n숨어 있으면 그것은 숨소리로만 나를 찾는다."),
+            ["tut.skip"] = ("[Tab] Skip tutorial", "[Tab] 튜토리얼 건너뛰기"),
+            ["tut.move"] = ("Move with [W] [A] [S] [D]. Look around with the mouse.",
+                            "[W] [A] [S] [D]로 움직이고, 마우스로 주위를 둘러보세요."),
+            ["tut.flashlight"] = ("Press [F] to switch your flashlight.", "[F]를 눌러 손전등을 켜고 꺼 보세요."),
+            ["tut.record"] = ("Something lives in this apartment. You can't see it — but your recorder can hear it.\nPress [R] to start recording.",
+                              "이 집에는 '그것'이 있습니다. 눈에 보이지 않지만 녹음기에는 소리가 담깁니다.\n[R]을 눌러 녹음을 시작하세요."),
+            ["tut.stop"] = ("Recording... wait a few seconds, then press [R] again to stop.",
+                            "녹음 중... 몇 초 기다린 뒤 [R]을 한 번 더 눌러 멈추세요."),
+            ["tut.play"] = ("Press [Q] to play the tape back.", "[Q]를 눌러 녹음을 재생하세요."),
+            ["tut.watch"] = ("Watch the room. Glowing footprints and ripples appear where IT was while you recorded.\nCaptions show the direction:  ▲ ahead   ◀ ▶ sides   ▼ behind",
+                             "주위를 잘 보세요. 녹음하는 동안 '그것'이 있던 자리에 빛나는 발자국과 파동이 나타납니다.\n아래 자막은 소리가 난 방향을 알려줍니다:  ▲ 앞   ◀ ▶ 옆   ▼ 뒤"),
+            ["tut.noise"] = ("IT has no eyes — it hunts by sound.\n[Shift] Running is loud.   [Ctrl] Crouch-walking is almost silent.   Playing the tape makes noise too.",
+                             "'그것'은 눈이 없고 소리로 사냥합니다.\n[Shift] 달리기는 시끄럽고, [Ctrl] 숙여 걸으면 거의 소리가 안 납니다. 녹음 재생 소리도 들립니다."),
+            ["tut.hide"] = ("If IT chases you, hide in a wardrobe or closet with [E].\nWhile hiding, hold [Space] to hold your breath when it comes close.",
+                            "쫓기면 옷장이나 벽장에 [E]로 숨으세요.\n숨어 있을 때 그것이 가까이 오면 [Space]를 눌러 숨을 참으세요."),
+            ["tut.go"] = ("Find the 3 keepsakes and recover them with [E], then leave through the front door.     [Esc] Controls",
+                          "유품 3개를 찾아 [E]로 수습한 뒤 현관으로 나가세요.     [Esc] 조작법"),
+
+            ["pause.title"] = ("PAUSED", "일시정지"),
+            ["pause.body"] = (
+                "[W] [A] [S] [D]    Move\n[Mouse]    Look\n[Shift]    Run — loud, uses stamina\n[Ctrl]    Crouch — quiet\n[F]    Flashlight\n" +
+                "[E]    Pick up  /  Hide  /  Get out\n[R]    Record (start / stop)\n[Q]    Play the tape\n[Space]    Hold your breath (while hiding)\n[F2]    한국어\n\n" +
+                "GOAL — Recover every keepsake, then leave through the front door.\n" +
+                "IT is invisible and blind. It comes to sounds. Record, then play the tape to see where it has been.",
+                "[W] [A] [S] [D]    이동\n[마우스]    둘러보기\n[Shift]    달리기 — 시끄러움, 체력 소모\n[Ctrl]    숙이기 — 조용함\n[F]    손전등\n" +
+                "[E]    줍기  /  숨기  /  나가기\n[R]    녹음 (시작 / 정지)\n[Q]    녹음 재생\n[Space]    숨 참기 (숨어 있을 때)\n[F2]    English\n\n" +
+                "목표 — 유품을 모두 수습하고 현관으로 나가기.\n" +
+                "'그것'은 보이지 않고 눈도 없다. 소리가 난 곳으로 온다. 녹음한 뒤 재생하면 그것이 있던 곳이 보인다."),
+            ["pause.footer"] = ("[Esc] Resume        [Enter] Restart", "[Esc] 계속하기        [Enter] 처음부터"),
             ["debug.on"] = ("DEBUG — cursor free  [Ctrl+M]", "디버그 — 마우스 해제  [Ctrl+M]"),
         };
     }

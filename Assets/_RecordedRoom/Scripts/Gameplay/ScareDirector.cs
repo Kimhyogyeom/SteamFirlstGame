@@ -54,7 +54,7 @@ namespace RecordedRoom.Gameplay
             cam.fieldOfView = baseFov - fovKick;
 
             var director = GameDirector.Instance;
-            if (!director || !director.IsPlaying || busy || Time.time < nextAmbient) return;
+            if (!director || !director.IsPlaying || director.InTutorial || busy || Time.time < nextAmbient) return;
             if (director.AnyHunting || player.IsHidden)
             {
                 nextAmbient = Time.time + 10f;

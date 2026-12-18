@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 namespace RecordedRoom
 {
     /// <summary>한 판(의뢰 1건)의 진행: 도입 연출, 유품 수집, 긴장감, 승패, 재시작, 디버그.</summary>
-    [RequireComponent(typeof(Hud), typeof(ScareDirector))]
+    [RequireComponent(typeof(Hud), typeof(ScareDirector), typeof(TutorialDirector))]
     public class GameDirector : MonoBehaviour
     {
         public const string LogTag = "[RecordedRoom]";
@@ -32,6 +32,7 @@ namespace RecordedRoom
 
         Hud hud;
         ScareDirector scares;
+        TutorialDirector tutorial;
         FirstPersonController player;
         TapeRecorder recorder;
         Interactor interactor;
@@ -48,10 +49,12 @@ namespace RecordedRoom
 #endif
         bool wasHidden;
         bool debugCursor;
+        bool paused;
         Phase phase;
 
         public bool AllCollected => collected >= total;
-        public bool IsPlaying => phase == Phase.Playing;
+        public bool IsPlaying => phase == Phase.Playing && !paused;
+        public bool InTutorial => tutorial.Running;
         public bool AnyHunting { get; private set; }
         public float NearestPresenceDistance { get; private set; } = float.MaxValue;
 
@@ -60,6 +63,7 @@ namespace RecordedRoom
             Instance = this;
             hud = GetComponent<Hud>();
             scares = GetComponent<ScareDirector>();
+            tutorial = GetComponent<TutorialDirector>();
         }
 
         void OnEnable() => Loc.Changed += OnLanguageChanged;
@@ -68,6 +72,8 @@ namespace RecordedRoom
         void OnDestroy()
         {
             if (Instance == this) Instance = null;
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
         }
 
         IEnumerator Start()
@@ -97,7 +103,8 @@ namespace RecordedRoom
             if (phase != Phase.Intro) yield break;
             phase = Phase.Playing;
             player.InputEnabled = true;
-            hud.ShowHint(Loc.T("hint.controls"), controlsHintSeconds);
+            if (TutorialDirector.IsDone) hud.ShowHint(Loc.T("tut.go"), controlsHintSeconds);
+            else tutorial.Begin(player, recorder, flashlight, presences);
         }
 
         void Update()
@@ -114,7 +121,12 @@ namespace RecordedRoom
                 return;
             }
 
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) LockCursor(false);
+            if (phase == Phase.Playing && kb != null && kb.escapeKey.wasPressedThisFrame) SetPaused(!paused);
+            if (paused)
+            {
+                if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) Restart();
+                return;
+            }
             if (!debugCursor && mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) LockCursor(true);
             if (phase != Phase.Playing) return;
 
@@ -163,6 +175,8 @@ namespace RecordedRoom
             }
             AnyHunting = hunted;
             NearestPresenceDistance = nearest;
+            // 튜토리얼 동안 그것은 공격하지 않으므로 긴장 연출도 끈다
+            if (InTutorial) nearest = float.MaxValue;
 
             float closeness = Mathf.InverseLerp(dreadRange, 1.2f, nearest);
             float tension = hunted ? Mathf.Max(0.75f, closeness) : closeness * 0.7f;
@@ -253,15 +267,38 @@ namespace RecordedRoom
             hud.SetStamina(1f);
         }
 
+        // Esc: 시간을 멈추고 조작법을 보여준다
+        void SetPaused(bool value)
+        {
+            paused = value;
+            Time.timeScale = value ? 0f : 1f;
+            AudioListener.pause = value;
+            player.InputEnabled = !value;
+            LockCursor(!value && !debugCursor);
+            ShowPausePanel();
+        }
+
+        void ShowPausePanel()
+        {
+            if (paused) hud.ShowPause(Loc.T("pause.title"), Loc.T("pause.body"), Loc.T("pause.footer"));
+            else hud.ShowPause(null, null, null);
+        }
+
         void OnLanguageChanged()
         {
             UpdateObjective();
-            if (phase == Phase.Playing) hud.ShowHint(Loc.T("hint.controls"), controlsHintSeconds);
+            if (paused) ShowPausePanel();
+            else if (phase == Phase.Playing && !InTutorial) hud.ShowHint(Loc.T("tut.go"), controlsHintSeconds);
         }
 
         void UpdateObjective() => hud.SetObjective(string.Format(Loc.T("objective"), collected, total));
 
-        static void Restart() => SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        static void Restart()
+        {
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
 
         static void LockCursor(bool locked)
         {

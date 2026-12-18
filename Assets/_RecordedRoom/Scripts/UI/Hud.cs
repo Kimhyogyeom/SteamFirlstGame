@@ -34,6 +34,11 @@ namespace RecordedRoom.UI
         Image breathFillImage;
         GameObject staminaBar, breathBar;
         Text debugText;
+        GameObject tutorialPanel;
+        Text tutorialText, tutorialSkip;
+        GameObject pausePanel;
+        Text pauseTitle, pauseBody, pauseFooter;
+        float pulseUntil;
         Transform listener;
         string promptCache;
         int recorderKey = -1;
@@ -94,6 +99,30 @@ namespace RecordedRoom.UI
 
             debugText = MakeText(root, new Vector2(1f, 1f), new Vector2(-40f, -40f), 20, TextAnchor.UpperRight, new Color(0.4f, 1f, 0.5f));
 
+            // 튜토리얼: 화면 위쪽 가운데 반투명 상자
+            var tutBg = MakeImage(root, "Tutorial", new Color(0f, 0f, 0f, 0.6f));
+            var tutRect = tutBg.rectTransform;
+            tutRect.anchorMin = tutRect.anchorMax = tutRect.pivot = new Vector2(0.5f, 1f);
+            tutRect.anchoredPosition = new Vector2(0f, -30f);
+            tutRect.sizeDelta = new Vector2(1240f, 140f);
+            tutorialPanel = tutBg.gameObject;
+            tutorialText = MakeText(tutorialPanel.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), 29, TextAnchor.MiddleCenter, Color.white);
+            tutorialSkip = MakeText(tutorialPanel.transform, new Vector2(0.5f, 0f), new Vector2(0f, -32f), 20, TextAnchor.LowerCenter, new Color(0.6f, 0.6f, 0.6f));
+            tutorialPanel.SetActive(false);
+
+            // 일시정지: 조작법 전체 화면
+            var pauseBg = MakeImage(root, "Pause", new Color(0f, 0f, 0f, 0.97f));
+            Stretch(pauseBg.rectTransform);
+            pausePanel = pauseBg.gameObject;
+            pauseTitle = MakeText(pausePanel.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, 360f), 56, TextAnchor.MiddleCenter, new Color(0.9f, 0.86f, 0.8f));
+            pauseBody = MakeText(pausePanel.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, 270f), 28, TextAnchor.UpperLeft, IdleColor);
+            var bodyRect = pauseBody.rectTransform;
+            bodyRect.pivot = new Vector2(0.5f, 1f);
+            bodyRect.sizeDelta = new Vector2(1100f, 620f);
+            pauseBody.horizontalOverflow = HorizontalWrapMode.Wrap;
+            pauseFooter = MakeText(pausePanel.transform, new Vector2(0.5f, 0f), new Vector2(0f, 70f), 28, TextAnchor.LowerCenter, PlayColor);
+            pausePanel.SetActive(false);
+
             flash = MakeImage(root, "Flash", new Color(1f, 1f, 1f, 0f));
             Stretch(flash.rectTransform);
 
@@ -148,6 +177,9 @@ namespace RecordedRoom.UI
                 flash.color = f;
             }
 
+            if (tutorialPanel.activeSelf)
+                tutorialText.color = Color.Lerp(Color.white, new Color(0.5f, 1f, 0.55f), Mathf.Clamp01((pulseUntil - now) / 0.6f));
+
             UpdateCaptionFade(now);
         }
 
@@ -189,6 +221,31 @@ namespace RecordedRoom.UI
             if (!hidden) return;
             breathFill.anchorMax = new Vector2(breath01, 1f);
             breathFillImage.color = holding ? new Color(0.6f, 0.8f, 1f, 0.95f) : new Color(0.6f, 0.8f, 1f, 0.45f);
+        }
+
+        /// <summary>text가 null이면 튜토리얼 상자를 숨긴다.</summary>
+        public void SetTutorial(string text, string skip)
+        {
+            bool show = text != null;
+            if (tutorialPanel.activeSelf != show) tutorialPanel.SetActive(show);
+            if (!show) return;
+            tutorialText.text = text;
+            tutorialSkip.text = skip ?? string.Empty;
+        }
+
+        /// <summary>단계를 해냈을 때 글자를 잠깐 초록색으로.</summary>
+        public void PulseTutorial() => pulseUntil = Time.time + 0.6f;
+
+        /// <summary>title이 null이면 일시정지 화면을 숨긴다.</summary>
+        public void ShowPause(string title, string body, string footer)
+        {
+            bool show = title != null;
+            pausePanel.SetActive(show);
+            if (!show) return;
+            pauseTitle.text = title;
+            pauseBody.text = body;
+            pauseFooter.text = footer;
+            pausePanel.transform.SetAsLastSibling();
         }
 
         /// <summary>null이면 숨긴다.</summary>
