@@ -11,7 +11,10 @@ namespace RecordedRoom.Gameplay
 
         public void Interact()
         {
-            if (Ready) GameDirector.Instance.Win();
+            if (!Ready) return;
+            var chapter = Chapter.ChapterObjectives.Instance;
+            if (chapter) chapter.ReachExit();
+            else GameDirector.Instance.Win();
         }
     }
 }

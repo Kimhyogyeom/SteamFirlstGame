@@ -517,7 +517,7 @@ namespace RecordedRoom.Chapter
         IEnumerator HallTearsItselfApart()
         {
             HauntedDoor.Find("lobby").Snap(true);
-            while (Director.IsPlaying)
+            while (Director.IsPlaying && objectives.ExitUnlocked)
             {
                 foreach (var d in HauntedDoor.All)
                     if (d.Locked && d.IsClosed && Random.value < 0.5f && Distance(d.transform.position) < 7f) d.Pound(1.5f);

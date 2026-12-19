@@ -60,6 +60,9 @@ namespace RecordedRoom.Audio
                 case EchoSound.Whisper: return Whisper;
                 case EchoSound.Knock: return Knock;
                 case EchoSound.Voice: return Jingle;
+                case EchoSound.NoteRed: return noteRed ? noteRed : noteRed = MakeTune("NoteRed", new[] { 392f, 329.63f, 261.63f });
+                case EchoSound.NoteBlue: return noteBlue ? noteBlue : noteBlue = MakeTune("NoteBlue", new[] { 659.25f, 783.99f, 659.25f });
+                case EchoSound.NoteYellow: return noteYellow ? noteYellow : noteYellow = MakeTune("NoteYellow", new[] { 880f, 1046.5f, 1318.5f });
                 default: return Rustle;
             }
         }
@@ -301,9 +304,13 @@ namespace RecordedRoom.Audio
         }
 
         // 어린이 프로그램 주제가 한 소절: 살짝 음이 어긋난 오르골 소리
-        static AudioClip MakeJingle()
+        static AudioClip noteRed, noteBlue, noteYellow;
+
+        static AudioClip MakeJingle() => MakeTune("Jingle", new[] { 523.25f, 659.25f, 783.99f, 659.25f, 698.46f, 587.33f, 523.25f });
+
+        // 태엽 장난감 같은 종소리 가락
+        static AudioClip MakeTune(string name, float[] notes)
         {
-            float[] notes = { 523.25f, 659.25f, 783.99f, 659.25f, 698.46f, 587.33f, 523.25f };
             const float noteLen = 0.32f;
             int n = Samples(notes.Length * noteLen + 0.6f);
             var d = new float[n];
@@ -319,7 +326,7 @@ namespace RecordedRoom.Audio
                 }
             }
             Normalize(d, 0.75f);
-            return Make("Jingle", d);
+            return Make(name, d);
         }
 
         static int Samples(float seconds) => (int)(Rate * seconds);

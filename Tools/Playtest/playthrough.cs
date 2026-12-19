@@ -36,8 +36,17 @@ async System.Threading.Tasks.Task<bool> Walk(NavMeshPath path, bool run) {
 Time.timeScale = 2f; if (fp.IsHidden) await Tap(Key.E);
 try {
   while (Time.realtimeSinceStartup < end && gd.IsPlaying) {
-    bool chase = o.Current == ChapterObjectives.Stage.Escape; if (!chase) pr.Dormant = true;
-    if (o.Quiet && !gd.ScriptedHunt && !chase) { await System.Threading.Tasks.Task.Delay(50); continue; } // 큰 사건이 끝나기를 기다린다
+    bool chase = o.Current == ChapterObjectives.Stage.Escape; if (!chase) pr.Dormant = true; if (o.InBasement && o.Basement.Watcher.Active) o.Basement.Watcher.Retire();
+    if (o.Quiet && !gd.ScriptedHunt && (!chase || !fp.InputEnabled) && o.Current != ChapterObjectives.Stage.WaitLift) { await System.Threading.Tasks.Task.Delay(50); continue; } // 큰 사건이 끝나기를 기다린다
+    if (o.Current == ChapterObjectives.Stage.WaitLift && !o.Basement.Set.Motor.Ready) {
+      var gate = o.Basement.Set.Gate.transform.position; if (gate.y < 3f) { await System.Threading.Tasks.Task.Delay(50); continue; }
+      if (NavMesh.SamplePosition(new Vector3(108.5f, 0, 39.1f), out var cabin, 0.5f, -1)) { var cp = new NavMeshPath(); NavMesh.CalculatePath(pl.position, cabin.position, -1, cp); await Walk(cp, true); log.Append(" cabin " + cp.status); while (gd.IsPlaying && Time.realtimeSinceStartup < end) await System.Threading.Tasks.Task.Delay(50); } break; }
+    if (o.Current == ChapterObjectives.Stage.SongOrder) {
+      int want = o.Basement.Set.Lock.Order[o.Basement.Set.Lock.Progress]; SongToy toy = null; foreach (var s in o.Basement.Set.Toys) if (s.Note == want) toy = s;
+      if (!Spot(toy.transform.position, 1.5f, true, out var toToy)) { log.Append(" UNREACHABLE toy" + want); break; } if (!await Walk(toToy, false)) break;
+      Aim(toy.transform.position); await System.Threading.Tasks.Task.Delay(80); await Tap(Key.R); await Tap(Key.E); await System.Threading.Tasks.Task.Delay(700); await Tap(Key.R);
+      if (!Spot(o.Basement.Set.Lock.transform.position, 1.4f, true, out var toLock) || !await Walk(toLock, false)) break;
+      int had = o.Basement.Set.Lock.Progress; await Tap(Key.Q); await System.Threading.Tasks.Task.Delay(1000); log.Append((o.Basement.Set.Lock.Progress > had ? " ok" : " FAIL") + " song" + want); if (o.Basement.Set.Lock.Progress == had) break; continue; }
     if (!o.FindTarget(out var t)) { log.Append(" NO TARGET"); break; }
     var before = o.Current; int fuses = o.FusesFound; bool far = before == ChapterObjectives.Stage.RecordPassword || before == ChapterObjectives.Stage.PlayPassword;
     if (!Spot(t, far ? 2.6f : t.y < 0.3f ? 1.1f : 1.7f, !far, out var path)) { log.Append(" UNREACHABLE " + before + " " + t.ToString("F1")); break; }
@@ -45,6 +54,9 @@ try {
     Aim(t); await System.Threading.Tasks.Task.Delay(80);
     if (before == ChapterObjectives.Stage.RecordPassword) { await Tap(Key.R); float lim = Time.realtimeSinceStartup + 6; while (o.Current == before && Time.realtimeSinceStartup < lim) await System.Threading.Tasks.Task.Delay(50); await Tap(Key.R); }
     else if (before == ChapterObjectives.Stage.PlayPassword) { await Tap(Key.Q); float lim = Time.realtimeSinceStartup + 8; while (o.Current == before && Time.realtimeSinceStartup < lim) await System.Threading.Tasks.Task.Delay(50); }
+    else if (before == ChapterObjectives.Stage.Valves) { int open = o.Basement.ValvesOpen; for (int i = 0; i < 4; i++) { Aim(t); await Tap(Key.E); await System.Threading.Tasks.Task.Delay(500); } if (o.Basement.ValvesOpen == open) { log.Append(" FAIL valve"); break; } log.Append(" ok valve"); continue; }
+    else if (before == ChapterObjectives.Stage.WaitLift) { await Tap(Key.E); await System.Threading.Tasks.Task.Delay(200); log.Append(o.Basement.Set.Motor.Ready ? " FAIL motor" : " ok motor"); continue; }
+    else if (chase) { await Tap(Key.E); while (o.Current == before && gd.IsPlaying && Time.realtimeSinceStartup < end) await System.Threading.Tasks.Task.Delay(50); }
     else await Tap(Key.E);
     await System.Threading.Tasks.Task.Delay(100);
     log.Append((o.Current == before && o.FusesFound == fuses && gd.IsPlaying ? " FAIL " : " ok ") + before + "@" + Time.timeSinceLevelLoad.ToString("0") + "s");

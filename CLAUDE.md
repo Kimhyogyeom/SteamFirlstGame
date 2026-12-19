@@ -47,6 +47,8 @@
 - 사건 시험: `Tools/Playtest/events.cs` (갇힘·녹음기 안내·엿보기·문 부수기).
 - 퓨즈·테이프 자리는 판마다 바뀐다(`Chapter1Builder`의 *Spots, 직전 판과 다른 자리). 자리를 고치면 `Tools/Playtest/spots.cs`로 전부 집을 수 있는지 본다.
 - 놀람 시험: `Tools/Playtest/scares.cs` (문 뒤 매복·어둠 속 얼굴·복도 질주·매달린 인형·등 뒤). 코앞까지 오는 큰 놀람은 첫 추격 뒤부터, `Hauntings.bigScareGap`(70초) 간격으로만.
+- 지하 구역(추격 뒤 바닥이 무너져 떨어짐): 배치 `Chapter1Builder.Basement.cs`(x 92~120, 위층과 떨어진 곳), 흐름 `Basement`, 밸브·오리·노래 자물쇠·승강기 `BasementDevices`, 안 볼 때만 다가오는 '대역' `Watcher`. 체크포인트 3=떨어진 뒤, 4=밸브 완료.
+- 지하 시험: `Tools/Playtest/basement_look.cs`(길·사진), `basement_monsters.cs`(대역·뭉이). `playthrough.cs`는 지하까지 끝까지 간다.
 - 뭉이 모형은 `MascotSculptor`(수식으로 빚은 메시)로 만든다. Mixamo는 움직임이 더 필요할 때만.
 - 처음부터 끝까지 자동 완주 시험: `Tools/Playtest/playthrough.cs` (PlayerPrefs tutorialDone=1, 체크포인트 삭제, 끝날 때까지 반복 실행). 맵을 고칠 때마다 돌린다.
 - "동작한다"고 보고하기 전에 키보드 입력 시험으로 실제 플레이해 본다: `Tools/Playtest/chase_escape.cs` (Play 모드, PlayerPrefs ch1.checkpoint=2, script_eval file). 끝나면 체크포인트를 지운다.

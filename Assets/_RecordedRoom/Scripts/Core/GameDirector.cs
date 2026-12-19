@@ -135,7 +135,7 @@ namespace RecordedRoom
             if (phase != Phase.Intro) yield break;
             phase = Phase.Playing;
             player.InputEnabled = true;
-            if (objectives) hud.ShowHint(Loc.T(objectives.PowerOn ? "obj." + objectives.Current : "ch1.basics"), 10f);
+            if (objectives) hud.ShowHint(objectives.PowerOn ? objectives.Text : Loc.T("ch1.basics"), 10f);
             else if (TutorialDirector.IsDone) hud.ShowHint(Loc.T("tut.go"), controlsHintSeconds);
             else tutorial.Begin(player, recorder, flashlight, presences);
         }
@@ -253,6 +253,9 @@ namespace RecordedRoom
         /// <summary>챕터: 첫 추격이 끝난 뒤에야 제목을 띄운다.</summary>
         public void ShowTitle() => hud.ShowTitleCard(Loc.T("ch1.title"), 4.5f);
 
+        /// <summary>화면을 검게 덮거나 걷는다.</summary>
+        public void Blackout(bool on, float seconds) => hud.SetBlack(on, seconds);
+
         public void RemindObjective()
         {
             if (phase == Phase.Playing && objectives) hud.ShowHint(objectives.Text, 8f);
@@ -317,25 +320,28 @@ namespace RecordedRoom
             if (collected == behindScareOnKeepsake) scares.ScheduleBehind(1.5f);
         }
 
-        public void OnCaught(Presence presence)
+        public void OnCaught(Presence presence) => OnCaught(presence.transform.position, presence.RevealAt);
+
+        /// <summary>from에 있던 것에게 잡혔다. reveal(자리, 바라볼 곳)로 눈앞에 세운다.</summary>
+        public void OnCaught(Vector3 from, System.Action<Vector3, Vector3> reveal)
         {
             if (phase != Phase.Playing) return;
             phase = Phase.Lost;
             EndRun();
-            StartCoroutine(CaughtSequence(presence));
+            StartCoroutine(CaughtSequence(from, reveal));
             Debug.Log($"{LogTag} 패배");
         }
 
-        IEnumerator CaughtSequence(Presence presence)
+        IEnumerator CaughtSequence(Vector3 from, System.Action<Vector3, Vector3> reveal)
         {
             if (player.IsHidden) player.ExitHiding();
 
             // 그것이 눈앞에 나타나고, 고개가 그쪽으로 꺾인 뒤 암전
-            Vector3 toward = presence.transform.position - player.transform.position;
+            Vector3 toward = from - player.transform.position;
             toward.y = 0f;
             if (toward.sqrMagnitude < 0.01f) toward = player.transform.forward;
             Vector3 spot = player.transform.position + toward.normalized * 0.8f;
-            presence.RevealAt(spot, player.transform.position);
+            reveal(spot, player.transform.position);
             scares.Jolt(1f, true);
             if (dread) dread.SetTarget(1f);
             player.Shake = 1f;

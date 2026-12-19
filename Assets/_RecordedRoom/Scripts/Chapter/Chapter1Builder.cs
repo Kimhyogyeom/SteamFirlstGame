@@ -15,7 +15,7 @@ namespace RecordedRoom.Chapter
     ///              [   로비   ]──[경비실]
     ///                 현관(탈출)
     /// </summary>
-    public class Chapter1Builder : ApartmentGenerator
+    public partial class Chapter1Builder : ApartmentGenerator
     {
         Space lobby, office, studio, control, sound, dressing, props;
         readonly List<Light> poweredLights = new List<Light>();
@@ -35,7 +35,7 @@ namespace RecordedRoom.Chapter
         protected override Vector3 PlayerSpawn => new Vector3(4.6f, 0.05f, 1.3f);
         protected override float PlayerSpawnYaw => 32f; // 뭉이 인형과 경비실 빛줄기가 함께 보이는 방향
         protected override Space PresenceSpawnRoom() => studio;
-        protected override bool StartsLocked(Space s) => s == control;
+        protected override bool StartsLocked(Space s) => s == control || IsBasement(s); // 지하는 위층에서 걸어갈 수 없다
         protected override bool WantsWindow(Space s) => s == lobby;
 
         // ---------- 배치 ----------
@@ -66,6 +66,7 @@ namespace RecordedRoom.Chapter
             // 서쪽 방끼리 이어서 쫓길 때 돌아 나갈 길을 만든다
             Link(dressing, Side.North, sound, 1f, doorWidth);
             Link(sound, Side.North, props, 0.5f, doorWidth);
+            LayOutBasement();
         }
 
         Space Room(string name, RoomType type, float x0, float z0, float x1, float z1, bool west = false, bool east = false)
@@ -78,6 +79,7 @@ namespace RecordedRoom.Chapter
         protected override Material WallMat(Space s)
         {
             if (s.IsCorridor) return catalog.plaster;
+            if (IsBasement(s)) return s == oldSet ? catalog.blackPlanks : s == pit || s == liftHall ? catalog.peeling : catalog.concrete;
             switch (s.Type)
             {
                 case RoomType.Studio:
@@ -91,6 +93,7 @@ namespace RecordedRoom.Chapter
         protected override Material FloorMat(Space s)
         {
             if (s.IsCorridor) return catalog.rubber;
+            if (IsBasement(s)) return catalog.concrete;
             switch (s.Type)
             {
                 case RoomType.Lobby:
@@ -115,7 +118,7 @@ namespace RecordedRoom.Chapter
         // 아래쪽에 바랜 페인트 판과 손잡이 띠를 두른다
         protected override void DecorateWall(Space s, Transform parent, bool alongX, float plane, float from, float to, float inward)
         {
-            if (s == studio || s == sound || s == props) return;
+            if (s == studio || s == sound || s == props || IsBasement(s)) return;
             Color c = s == dressing ? new Color(0.62f, 0.36f, 0.4f) : s == office || s == control ? new Color(0.36f, 0.44f, 0.52f) : new Color(0.32f, 0.52f, 0.47f);
             float mid = (from + to) * 0.5f, len = to - from;
             Panel(parent, alongX, plane + inward * (wallThickness * 0.5f + 0.006f), mid, 0.55f, len, 1.05f, 0.012f, Paint(c));
@@ -187,7 +190,8 @@ namespace RecordedRoom.Chapter
             var all = new List<Space>(rooms) { corridor };
             for (int i = 0; i < all.Count; i++)
             {
-                uint layer = 1u << (i + 1);
+                // 지하는 위층과 멀리 떨어져 있어 같은 층 번호를 다시 쓴다
+                uint layer = 1u << (IsBasement(all[i]) ? basement.IndexOf(all[i]) + 1 : all[i].IsCorridor ? i + 1 - basement.Count : i + 1);
                 foreach (var t in new[] { all[i].Root, structure.Find(all[i].Name + "_Shell") })
                     foreach (var r in t.GetComponentsInChildren<Renderer>(true)) r.renderingLayerMask = layer;
                 foreach (var l in all[i].Root.GetComponentsInChildren<Light>(true))
@@ -209,6 +213,7 @@ namespace RecordedRoom.Chapter
             else if (s == sound) FurnishSound();
             else if (s == props) FurnishProps();
             else if (s == control) FurnishControl();
+            else FurnishBasement(s);
         }
 
         // 로비: 멈춘 1999년. 정면에 뭉이 인형, 오른쪽에 불 켜진 경비실
@@ -450,6 +455,7 @@ namespace RecordedRoom.Chapter
 
         protected override void PlaceLights()
         {
+            LightBasement();
             // 복도의 그것을 따라다니는 불빛 (첫 추격)
             hallSpot = new GameObject("HallSpot").AddComponent<Light>();
             hallSpot.transform.SetParent(corridor.Root, false);
@@ -624,6 +630,7 @@ namespace RecordedRoom.Chapter
             PlaceFuseBox();
             PlaceVoiceSource();
             PlaceVoiceLock();
+            PlaceSongLock();
             PlaceTapeDeck(lobby, 1.5f, 7.6f, 180f, 1.04f);
             PlaceTapeDeck(studio, 14.4f, 16.2f, -90f, 0.2f);
             PlaceTapeDeck(props, 3.2f, 28.2f, 200f, 0f);
@@ -796,6 +803,7 @@ namespace RecordedRoom.Chapter
                 HallX0 = HallX0, HallX1 = HallX1, HallZ0 = corridor.Z0, HallZ1 = HallZ1,
             });
             gameObject.AddComponent<Hauntings>().Init(Figure(corridor, Vector3.zero, 0f), loose, gnomes[0]);
+            AssembleBasement();
         }
     }
 }

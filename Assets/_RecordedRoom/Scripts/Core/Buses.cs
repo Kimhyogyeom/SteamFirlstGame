@@ -13,7 +13,10 @@ namespace RecordedRoom
         Whisper,
         Knock,
         Rustle,
-        Voice
+        Voice,
+        NoteRed,
+        NoteBlue,
+        NoteYellow
     }
 
     public enum CaptionStyle { Tape, Live }
@@ -52,6 +55,9 @@ namespace RecordedRoom
                 case EchoSound.Whisper: return "cap.whisper";
                 case EchoSound.Knock: return "cap.knock";
                 case EchoSound.Voice: return "cap.voice";
+                case EchoSound.NoteRed: return "cap.noteRed";
+                case EchoSound.NoteBlue: return "cap.noteBlue";
+                case EchoSound.NoteYellow: return "cap.noteYellow";
                 default: return "cap.rustle";
             }
         }

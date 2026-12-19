@@ -329,6 +329,12 @@ namespace RecordedRoom.UI
             introUntil = Time.time + seconds;
         }
 
+        public void SetBlack(bool on, float seconds)
+        {
+            fadeTarget = on ? 1f : 0f;
+            fadeSpeed = 1f / Mathf.Max(0.05f, seconds);
+        }
+
         public void ShowEnd(string title, string sub, float fadeSeconds)
         {
             SetPrompt(null);

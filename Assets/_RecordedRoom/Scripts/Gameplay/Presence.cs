@@ -296,7 +296,8 @@ namespace RecordedRoom.Gameplay
                 PlayLive(sound, dist, 0.8f);
             }
 
-            float target = hunting ? 0.7f : Mathf.InverseLerp(nearBreathRange, 1.2f, dist) * 0.45f;
+            float target = Dormant && alwaysVisible ? 0f // 보여야 할 것이 안 보이는데 숨소리만 나지 않게
+                : hunting ? 0.7f : Mathf.InverseLerp(nearBreathRange, 1.2f, dist) * 0.45f;
             nearBreath.volume = Mathf.MoveTowards(nearBreath.volume, target, dt);
 
             // 실제로 들리는 숨소리는 자막으로도 알린다
@@ -350,6 +351,15 @@ namespace RecordedRoom.Gameplay
             else transform.position = spawn;
             Enter(State.Hunt);
         }
+
+        public void EndChase()
+        {
+            chase = false;
+            if (state == State.Hunt && !frozen) Enter(State.Idle);
+        }
+
+        /// <summary>돌아다닐 구역이 바뀌었을 때 배회 지점을 다시 찾는다.</summary>
+        public void RefreshPoints() => points = FindObjectsByType<WanderPoint>(FindObjectsSortMode.None);
 
         public void Freeze()
         {

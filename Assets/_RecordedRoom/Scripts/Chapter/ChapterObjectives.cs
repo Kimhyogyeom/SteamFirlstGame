@@ -14,16 +14,18 @@ namespace RecordedRoom.Chapter
     /// </summary>
     public class ChapterObjectives : MonoBehaviour
     {
-        public enum Stage { FindRecorder, FindFuses, InsertFuses, RecordPassword, PlayPassword, TakeTape, Escape }
+        public enum Stage { FindRecorder, FindFuses, InsertFuses, RecordPassword, PlayPassword, TakeTape, Escape, Valves, SongOrder, CallLift, WaitLift }
 
         public const int FusesNeeded = 3;
-        const string CheckpointKey = "ch1.checkpoint";
+        public const string CheckpointKey = "ch1.checkpoint";
 
         public static ChapterObjectives Instance { get; private set; }
 
         public Stage Current { get; private set; }
         public int FusesFound { get; private set; }
         public bool PowerOn { get; private set; }
+        public bool InBasement => Current > Stage.Escape;
+        public Basement Basement { get; set; }
         public bool ExitUnlocked => Current == Stage.Escape;
         public event Action Changed;
         public event Action RecorderTaken;
@@ -57,6 +59,7 @@ namespace RecordedRoom.Chapter
             get
             {
                 string text = Loc.T("obj." + Current);
+                if (Current == Stage.Valves) return string.Format(text, Basement.ValvesOpen, Basement.Set.Valves.Count);
                 return Current == Stage.FindFuses ? string.Format(text, FusesFound, FusesNeeded) : text;
             }
         }
@@ -96,6 +99,11 @@ namespace RecordedRoom.Chapter
             {
                 voiceLock.Unlock(true);
                 RemovePickups("mastertape");
+                if (checkpoint >= 3)
+                {
+                    Basement.Resume(checkpoint);
+                    yield break;
+                }
                 TeleportPlayer(controlRoomPoint);
                 yield return new WaitForSeconds(5.5f); // 도입 화면이 끝난 뒤
                 StartChase();
@@ -170,6 +178,17 @@ namespace RecordedRoom.Chapter
             }
         }
 
+        /// <summary>현관에 닿았다. 문은 열리지 않고 바닥이 무너진다.</summary>
+        public void ReachExit()
+        {
+            if (ExitUnlocked && !Quiet) Basement.Fall();
+        }
+
+        public void Goto(Stage stage) => Advance(stage);
+
+        /// <summary>같은 단계 안에서 숫자만 바뀌었을 때.</summary>
+        public void Refresh() => Notify();
+
         /// <summary>챕터를 끝내면 체크포인트를 지운다.</summary>
         public void Complete() => PlayerPrefs.DeleteKey(CheckpointKey);
 
@@ -224,8 +243,14 @@ namespace RecordedRoom.Chapter
         }
 
         // 글 대신 목적지 쪽 문이 스르르 열린다
-        static void LeadTo(Vector3 target)
+        void LeadTo(Vector3 target)
         {
+            if (InBasement)
+            {
+                Sfx.PlayAt("closet", target, 1f, 30f);
+                CaptionBus.Show("cap.lead", target, CaptionStyle.Live);
+                return;
+            }
             HauntedDoor best = null;
             foreach (var d in HauntedDoor.All)
                 if (!d.Locked && d.Id != "front" && (!best || (d.transform.position - target).sqrMagnitude < (best.transform.position - target).sqrMagnitude)) best = d;
@@ -248,6 +273,7 @@ namespace RecordedRoom.Chapter
                 case Stage.PlayPassword: found = voiceLock; break;
                 case Stage.TakeTape: found = NearestPickup("mastertape"); break;
                 case Stage.Escape: found = FindFirstObjectByType<ExitDoor>(); break;
+                default: found = Basement.Target(); break;
             }
             if (!found) return false;
             target = found.transform.position;
