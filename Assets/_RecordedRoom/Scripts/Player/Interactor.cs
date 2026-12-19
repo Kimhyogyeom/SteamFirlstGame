@@ -11,6 +11,7 @@ namespace RecordedRoom.Player
         [SerializeField] float range = 2.2f;
 
         FirstPersonController controller;
+        Collider body;
         Collider lastCollider;
         IInteractable current;
 
@@ -19,6 +20,17 @@ namespace RecordedRoom.Player
         void Awake()
         {
             controller = GetComponent<FirstPersonController>();
+            body = GetComponent<CharacterController>();
+        }
+
+        // 발밑을 내려다보면 시선이 내 몸에 먼저 닿는다. 그때는 몸을 지나 다시 본다
+        bool Look(out RaycastHit hit)
+        {
+            Vector3 eye = viewCamera.position, forward = viewCamera.forward;
+            if (!Physics.Raycast(eye, forward, out hit, range, ~0, QueryTriggerInteraction.Ignore)) return false;
+            if (hit.collider != body) return true;
+            float passed = hit.distance + 0.01f;
+            return Physics.Raycast(eye + forward * passed, forward, out hit, range - passed, ~0, QueryTriggerInteraction.Ignore);
         }
 
         void Update()
@@ -30,7 +42,7 @@ namespace RecordedRoom.Player
                 return;
             }
 
-            if (Physics.Raycast(viewCamera.position, viewCamera.forward, out RaycastHit hit, range, ~0, QueryTriggerInteraction.Ignore))
+            if (Look(out RaycastHit hit))
             {
                 // 같은 물체를 계속 보고 있으면 컴포넌트를 다시 찾지 않는다
                 if (hit.collider != lastCollider)

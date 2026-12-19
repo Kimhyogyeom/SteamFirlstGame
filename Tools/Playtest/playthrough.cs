@@ -40,7 +40,7 @@ try {
     if (o.Quiet && !gd.ScriptedHunt && !chase) { await System.Threading.Tasks.Task.Delay(50); continue; } // 큰 사건이 끝나기를 기다린다
     if (!o.FindTarget(out var t)) { log.Append(" NO TARGET"); break; }
     var before = o.Current; int fuses = o.FusesFound; bool far = before == ChapterObjectives.Stage.RecordPassword || before == ChapterObjectives.Stage.PlayPassword;
-    if (!Spot(t, far ? 2.6f : 1.7f, !far, out var path)) { log.Append(" UNREACHABLE " + before + " " + t.ToString("F1")); break; }
+    if (!Spot(t, far ? 2.6f : t.y < 0.3f ? 1.1f : 1.7f, !far, out var path)) { log.Append(" UNREACHABLE " + before + " " + t.ToString("F1")); break; }
     if (!await Walk(path, chase)) break;
     Aim(t); await System.Threading.Tasks.Task.Delay(80);
     if (before == ChapterObjectives.Stage.RecordPassword) { await Tap(Key.R); float lim = Time.realtimeSinceStartup + 6; while (o.Current == before && Time.realtimeSinceStartup < lim) await System.Threading.Tasks.Task.Delay(50); await Tap(Key.R); }

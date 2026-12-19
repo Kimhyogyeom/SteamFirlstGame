@@ -616,10 +616,10 @@ namespace RecordedRoom.Chapter
         protected override void PlaceObjectives()
         {
             ObjectiveItem(office, "portable_cassette_player", "recorder", "pickup.recorder", 17.0f, 3.3f, 0.79f);
-            ObjectiveItem(dressing, null, "fuse", "pickup.fuse", 0.2f, 11.95f, 1.09f);
-            ObjectiveItem(sound, null, "fuse", "pickup.fuse", 3.4f, 19.6f, 1.18f);
-            ObjectiveItem(props, null, "fuse", "pickup.fuse", -3.3f, 39.15f, 0.7f);
-            ObjectiveItem(control, null, "mastertape", "pickup.mastertape", 13.05f, 32f, 0.79f);
+            Hidden(dressing, "fuse", DressingSpots);
+            Hidden(sound, "fuse", SoundSpots);
+            Hidden(props, "fuse", PropsSpots);
+            Hidden(control, "mastertape", ControlSpots);
 
             PlaceFuseBox();
             PlaceVoiceSource();
@@ -628,6 +628,27 @@ namespace RecordedRoom.Chapter
             PlaceTapeDeck(studio, 14.4f, 16.2f, -90f, 0.2f);
             PlaceTapeDeck(props, 3.2f, 28.2f, 200f, 0f);
 
+        }
+
+        // 숨기는 자리 (x, 놓이는 높이, z). 방마다 하나를 고르며, 바로 전 판과 같은 자리는 피한다
+        static readonly Vector3[] DressingSpots = { new Vector3(0.2f, 1.09f, 11.95f), new Vector3(3.08f, 1.18f, 11.6f), new Vector3(-0.8f, 0f, 18.3f) }; // 화장대, 찬장, 인형탈 발밑
+        static readonly Vector3[] SoundSpots = { new Vector3(3.4f, 1.18f, 19.6f), new Vector3(-1.4f, 0f, 21.4f), new Vector3(-1.55f, 0.79f, 22.9f) }; // 찬장, 선반 옆 바닥, 책상
+        static readonly Vector3[] PropsSpots = { new Vector3(-3.3f, 0.7f, 39.15f), new Vector3(-3f, 0f, 29.7f), new Vector3(3.4f, 0f, 38.3f) }; // 나무 상자, 난쟁이들 앞, 목발 옆
+        static readonly Vector3[] ControlSpots = { new Vector3(13.05f, 0.79f, 32f), new Vector3(11.95f, 0.79f, 28.75f) }; // 화면 앞, 무전기 옆
+
+        /// <summary>시험용: 0 이상이면 모든 물건을 이 번호의 자리에 둔다.</summary>
+        public static int ForcedSpot = -1;
+
+        void Hidden(Space s, string id, Vector3[] spots)
+        {
+            string key = "ch1.spot." + s.Root.name;
+            int last = PlayerPrefs.GetInt(key, -1);
+            int pick = ForcedSpot >= 0 ? ForcedSpot % spots.Length
+                     : last < 0 ? Random.Range(0, spots.Length)
+                     : (last + Random.Range(1, spots.Length)) % spots.Length;
+            if (ForcedSpot < 0) PlayerPrefs.SetInt(key, pick);
+            Vector3 p = spots[pick];
+            ObjectiveItem(s, null, id, "pickup." + id, p.x, p.z, p.y);
         }
 
         void ObjectiveItem(Space s, string modelId, string id, string nameKey, float x, float z, float top)

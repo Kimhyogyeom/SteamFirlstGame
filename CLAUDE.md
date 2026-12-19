@@ -45,6 +45,7 @@
 - 화면 글자는 최소로: 빛나는 간판 글자 금지(방 이름은 `make_posters.py`의 낡은 명패), 목표는 바뀔 때만 잠깐 + Tab, 설명 대신 문·불·소리로 이끈다. 챕터 번호를 화면에 쓰지 않고 제목은 첫 추격 뒤에 띄운다.
 - 글꼴은 나눔명조(화면)·나눔펜(쪽지), OFL 라이선스 `Fonts/`.
 - 사건 시험: `Tools/Playtest/events.cs` (갇힘·녹음기 안내·엿보기·문 부수기).
+- 퓨즈·테이프 자리는 판마다 바뀐다(`Chapter1Builder`의 *Spots, 직전 판과 다른 자리). 자리를 고치면 `Tools/Playtest/spots.cs`로 전부 집을 수 있는지 본다.
 - 놀람 시험: `Tools/Playtest/scares.cs` (문 뒤 매복·어둠 속 얼굴·복도 질주·매달린 인형·등 뒤). 코앞까지 오는 큰 놀람은 첫 추격 뒤부터, `Hauntings.bigScareGap`(70초) 간격으로만.
 - 뭉이 모형은 `MascotSculptor`(수식으로 빚은 메시)로 만든다. Mixamo는 움직임이 더 필요할 때만.
 - 처음부터 끝까지 자동 완주 시험: `Tools/Playtest/playthrough.cs` (PlayerPrefs tutorialDone=1, 체크포인트 삭제, 끝날 때까지 반복 실행). 맵을 고칠 때마다 돌린다.
