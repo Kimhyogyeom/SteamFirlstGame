@@ -37,6 +37,8 @@ namespace RecordedRoom.UI
         GameObject tutorialPanel;
         Text tutorialText, tutorialSkip;
         GameObject pausePanel;
+        GameObject notePanel;
+        Text noteText, noteFooter;
         Text pauseTitle, pauseBody, pauseFooter;
         float pulseUntil;
         Transform listener;
@@ -122,6 +124,17 @@ namespace RecordedRoom.UI
             pauseBody.horizontalOverflow = HorizontalWrapMode.Wrap;
             pauseFooter = MakeText(pausePanel.transform, new Vector2(0.5f, 0f), new Vector2(0f, 70f), 28, TextAnchor.LowerCenter, PlayColor);
             pausePanel.SetActive(false);
+
+            // 쪽지: 누런 종이
+            var noteBg = MakeImage(root, "Note", new Color(0.78f, 0.73f, 0.6f));
+            noteBg.rectTransform.sizeDelta = new Vector2(860f, 620f);
+            notePanel = noteBg.gameObject;
+            noteText = MakeText(notePanel.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), 29, TextAnchor.MiddleLeft, new Color(0.13f, 0.1f, 0.08f));
+            noteText.rectTransform.sizeDelta = new Vector2(740f, 520f);
+            noteText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            noteText.GetComponent<Shadow>().enabled = false;
+            noteFooter = MakeText(notePanel.transform, new Vector2(0.5f, 0f), new Vector2(0f, -44f), 24, TextAnchor.LowerCenter, IdleColor);
+            notePanel.SetActive(false);
 
             flash = MakeImage(root, "Flash", new Color(1f, 1f, 1f, 0f));
             Stretch(flash.rectTransform);
@@ -228,6 +241,7 @@ namespace RecordedRoom.UI
         {
             bool show = text != null;
             if (tutorialPanel.activeSelf != show) tutorialPanel.SetActive(show);
+            objective.enabled = !show; // 긴 목표 글과 겹치지 않게
             if (!show) return;
             tutorialText.text = text;
             tutorialSkip.text = skip ?? string.Empty;
@@ -235,6 +249,15 @@ namespace RecordedRoom.UI
 
         /// <summary>단계를 해냈을 때 글자를 잠깐 초록색으로.</summary>
         public void PulseTutorial() => pulseUntil = Time.time + 0.6f;
+
+        /// <summary>text가 null이면 쪽지를 닫는다.</summary>
+        public void ShowNote(string text, string footer)
+        {
+            notePanel.SetActive(text != null);
+            notePanel.transform.SetAsLastSibling();
+            noteText.text = text ?? string.Empty;
+            noteFooter.text = footer ?? string.Empty;
+        }
 
         /// <summary>title이 null이면 일시정지 화면을 숨긴다.</summary>
         public void ShowPause(string title, string body, string footer)

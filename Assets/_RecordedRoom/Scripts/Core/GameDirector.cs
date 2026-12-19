@@ -57,11 +57,16 @@ namespace RecordedRoom
         bool wasHidden;
         bool debugCursor;
         bool paused;
+        bool readingNote;
+        int noteFrame;
         Phase phase;
 
         public bool AllCollected => objectives ? objectives.ExitUnlocked : collected >= total;
         public ScareDirector Scares => scares;
         public bool IsPlaying => phase == Phase.Playing && !paused;
+
+        /// <summary>그것이 깨어 있어 놀래킴을 섞어도 되는지.</summary>
+        public bool MonsterAwake => !InTutorial && (!objectives || objectives.MonsterAwake);
         public bool InTutorial => tutorial.Running;
         public bool AnyHunting { get; private set; }
         public float NearestPresenceDistance { get; private set; } = float.MaxValue;
@@ -124,7 +129,7 @@ namespace RecordedRoom
             if (phase != Phase.Intro) yield break;
             phase = Phase.Playing;
             player.InputEnabled = true;
-            if (objectives) hud.ShowHint(objectives.Text, 8f);
+            if (objectives) hud.ShowHint(Loc.T(objectives.PowerOn ? "obj." + objectives.Current : "ch1.basics"), 10f);
             else if (TutorialDirector.IsDone) hud.ShowHint(Loc.T("tut.go"), controlsHintSeconds);
             else tutorial.Begin(player, recorder, flashlight, presences);
         }
@@ -143,6 +148,12 @@ namespace RecordedRoom
                 return;
             }
 
+            if (readingNote)
+            {
+                if (kb != null && Time.frameCount != noteFrame && (kb.eKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame))
+                    StartCoroutine(CloseNote());
+                return;
+            }
             if (phase == Phase.Playing && kb != null && kb.escapeKey.wasPressedThisFrame) SetPaused(!paused);
             if (paused)
             {
@@ -197,6 +208,7 @@ namespace RecordedRoom
             float nearest = float.MaxValue;
             foreach (var p in presences)
             {
+                if (p.Dormant) continue;
                 hunted |= p.IsHunting;
                 nearest = Mathf.Min(nearest, p.DistanceToPlayer);
             }
@@ -225,7 +237,35 @@ namespace RecordedRoom
         /// <summary>챕터: 녹음기를 주웠을 때. 처음이면 튜토리얼을 시작한다.</summary>
         public void OnRecorderObtained()
         {
-            if (!TutorialDirector.IsDone) tutorial.Begin(player, recorder, flashlight, presences);
+            if (!TutorialDirector.IsDone) tutorial.Begin(player, recorder, flashlight, presences, true);
+        }
+
+        /// <summary>챕터: 뭉이가 깨어났을 때 살아남는 법을 알려준다.</summary>
+        public void OnMonsterAwake()
+        {
+            scares.Jolt(0.5f, true);
+            hud.ShowHint(Loc.T("ch1.awake"), 10f);
+        }
+
+        // ---------- 쪽지 ----------
+
+        public void ReadNote(string text)
+        {
+            readingNote = true;
+            noteFrame = Time.frameCount;
+            Time.timeScale = 0f;
+            player.InputEnabled = false;
+            hud.SetPrompt(null);
+            hud.ShowNote(text, Loc.T("note.close"));
+        }
+
+        IEnumerator CloseNote()
+        {
+            hud.ShowNote(null, null);
+            yield return null; // 닫는 E 입력으로 바로 다시 열리지 않게 한다
+            readingNote = false;
+            Time.timeScale = 1f;
+            player.InputEnabled = true;
         }
 
         /// <summary>챕터: 마스터 테이프를 집어 추격전이 시작될 때.</summary>

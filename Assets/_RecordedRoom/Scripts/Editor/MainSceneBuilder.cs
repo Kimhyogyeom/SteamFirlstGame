@@ -56,6 +56,7 @@ namespace RecordedRoom.EditorTools
             so.FindProperty("catalog").objectReferenceValue = catalog;
             so.FindProperty("player").objectReferenceValue = player.transform;
             so.FindProperty("presence").objectReferenceValue = presence;
+            if (chapter) so.FindProperty("seedOverride").intValue = 1999; // 챕터 맵은 늘 똑같이
             so.ApplyModifiedPropertiesWithoutUndo();
 
             PlaceDirector(chapter);
@@ -348,6 +349,12 @@ namespace RecordedRoom.EditorTools
             agent.acceleration = 8f;
             agent.stoppingDistance = 0.2f;
             Ref(go.AddComponent<Presence>(), "body", chapter ? BuildMascot(go.transform) : BuildFigure(go.transform));
+            if (chapter)
+            {
+                var pso = new SerializedObject(go.GetComponent<Presence>());
+                pso.FindProperty("alwaysVisible").boolValue = true;
+                pso.ApplyModifiedPropertiesWithoutUndo();
+            }
             go.SetActive(false); // 집이 다 만들어진 뒤 생성기가 켠다
             return go;
         }
@@ -393,59 +400,69 @@ namespace RecordedRoom.EditorTools
         /// </summary>
         static PresenceBody BuildMascot(Transform parent)
         {
-            var felt = Mat("MascotFelt", new Color(0.72f, 0.69f, 0.62f), 0.08f, null, Vector2.one);
-            var dark = Mat("MascotDark", new Color(0.02f, 0.015f, 0.015f), 0.4f, null, Vector2.one);
-            var gum = Mat("MascotMouth", new Color(0.25f, 0.03f, 0.04f), 0.6f, null, Vector2.one);
-            var body = new GameObject("Body");
-            body.transform.SetParent(parent, false);
-            var t = body.transform;
-
-            // 다리 (가늘고 길다)
-            Part(PrimitiveType.Cylinder, "LeftLeg", t, new Vector3(-0.13f, 0.5f, 0f), new Vector3(0.09f, 0.5f, 0.09f), Vector3.zero, felt);
-            Part(PrimitiveType.Cylinder, "RightLeg", t, new Vector3(0.13f, 0.5f, 0f), new Vector3(0.09f, 0.5f, 0.09f), Vector3.zero, felt);
-            // 몸통: 뭉게구름처럼 솜뭉치를 겹친다
-            Vector3[] puffs = { new Vector3(0f, 1.25f, 0f), new Vector3(-0.2f, 1.35f, 0.05f), new Vector3(0.2f, 1.33f, 0.02f), new Vector3(0f, 1.5f, 0.06f), new Vector3(-0.12f, 1.1f, 0.05f), new Vector3(0.14f, 1.12f, -0.03f) };
-            float[] sizes = { 0.55f, 0.38f, 0.4f, 0.42f, 0.34f, 0.33f };
-            for (int i = 0; i < puffs.Length; i++)
-                Part(PrimitiveType.Sphere, "Puff", t, puffs[i], Vector3.one * sizes[i], Vector3.zero, felt);
-            Part(PrimitiveType.Cylinder, "Neck", t, new Vector3(0f, 1.72f, 0.03f), new Vector3(0.08f, 0.1f, 0.08f), new Vector3(15f, 0f, 0f), felt);
-
-            // 머리: 큰 솜뭉치 + 꼬인 뿔 대신 둥근 귀
-            var head = Pivot("Head", t, new Vector3(0f, 1.85f, 0.06f));
-            Part(PrimitiveType.Sphere, "Skull", head, new Vector3(0f, 0.2f, 0f), new Vector3(0.5f, 0.46f, 0.44f), Vector3.zero, felt);
-            Part(PrimitiveType.Sphere, "PuffL", head, new Vector3(-0.2f, 0.36f, -0.02f), Vector3.one * 0.24f, Vector3.zero, felt);
-            Part(PrimitiveType.Sphere, "PuffR", head, new Vector3(0.21f, 0.34f, 0f), Vector3.one * 0.25f, Vector3.zero, felt);
-            Part(PrimitiveType.Sphere, "EarL", head, new Vector3(-0.29f, 0.2f, 0f), new Vector3(0.08f, 0.18f, 0.12f), new Vector3(0f, 0f, 35f), felt);
-            Part(PrimitiveType.Sphere, "EarR", head, new Vector3(0.29f, 0.2f, 0f), new Vector3(0.08f, 0.18f, 0.12f), new Vector3(0f, 0f, -35f), felt);
-            // 꿰매진 눈 (X 자 바늘땀)
-            foreach (float x in new[] { -0.11f, 0.11f })
+            var felt = Mat("MascotFelt", new Color(0.5f, 0.48f, 0.43f), 0.04f, null, Vector2.one);
+            var wool = PolyHavenSetup.SurfaceMaterial("dirty_carpet");
+            if (wool)
             {
-                Part(PrimitiveType.Cube, "Stitch", head, new Vector3(x, 0.27f, 0.215f), new Vector3(0.09f, 0.012f, 0.01f), new Vector3(0f, 0f, 40f), dark);
-                Part(PrimitiveType.Cube, "Stitch", head, new Vector3(x, 0.27f, 0.215f), new Vector3(0.09f, 0.012f, 0.01f), new Vector3(0f, 0f, -40f), dark);
+                felt.SetTexture("_BumpMap", wool.GetTexture("_BumpMap"));
+                felt.EnableKeyword("_NORMALMAP");
+                felt.SetFloat("_BumpScale", 1.6f);
+                felt.SetTextureScale("_BaseMap", Vector2.one * 1.3f); // 색은 바랜 흰색 그대로, 결만 빌려 쓴다
             }
-            // 귀까지 찢어진 웃는 입과 이빨
-            Part(PrimitiveType.Sphere, "Mouth", head, new Vector3(0f, 0.1f, 0.19f), new Vector3(0.36f, 0.09f, 0.1f), Vector3.zero, gum);
-            for (int i = 0; i < 7; i++)
+            var dark = Mat("MascotDark", new Color(0.02f, 0.015f, 0.015f), 0.35f, null, Vector2.one);
+            var gum = Mat("MascotMouth", new Color(0.13f, 0.012f, 0.015f), 0.75f, null, Vector2.one);
+            var bone = Mat("MascotTooth", new Color(0.62f, 0.55f, 0.38f), 0.6f, null, Vector2.one);
+
+            var t = new GameObject("Body").transform;
+            t.SetParent(parent, false);
+            t.localScale = Vector3.one * 0.88f; // 문(2.1m)을 지날 수 있는 키
+            Sculpt("Torso", t, MascotSculptor.Torso(), felt);
+
+            var head = Pivot("Head", t, new Vector3(0f, 1.82f, 0.07f));
+            Sculpt("Skull", head, MascotSculptor.Head(), felt);
+            Part(PrimitiveType.Sphere, "Throat", head, new Vector3(0f, 0.1f, 0.1f), new Vector3(0.34f, 0.17f, 0.16f), Vector3.zero, gum);
+            // 사람 이빨처럼 가지런한 위아래 이
+            for (int i = -5; i <= 5; i++)
             {
-                float x = -0.14f + i * 0.047f;
-                Part(PrimitiveType.Cube, "Tooth", head, new Vector3(x, 0.125f, 0.235f), new Vector3(0.025f, 0.035f, 0.012f), Vector3.zero, felt);
+                float x = i * 0.029f, y = MascotSculptor.MouthY(x), tilt = -i * 3.5f;
+                float z = MascotSculptor.FaceZ(x, y) - 0.028f;
+                Part(PrimitiveType.Capsule, "Tooth", head, new Vector3(x, y + 0.022f, z), new Vector3(0.026f, 0.02f, 0.018f), new Vector3(0f, 0f, tilt), bone);
+                Part(PrimitiveType.Capsule, "Tooth", head, new Vector3(x, y - 0.024f, z - 0.004f), new Vector3(0.024f, 0.017f, 0.017f), new Vector3(0f, 0f, tilt), bone);
+            }
+            // 실로 꿰맨 눈: 가로 한 줄 + 세로 바늘땀
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float z = MascotSculptor.FaceZ(0.1f, 0.25f) + 0.006f;
+                Part(PrimitiveType.Cube, "Seam", head, new Vector3(side * 0.1f, 0.25f, z), new Vector3(0.13f, 0.014f, 0.014f), new Vector3(0f, side * 24f, side * -8f), dark);
+                for (int i = -2; i <= 2; i++)
+                    Part(PrimitiveType.Cube, "Stitch", head, new Vector3(side * 0.1f + i * 0.02f, 0.25f - side * i * 0.003f, z - side * i * 0.008f),
+                         new Vector3(0.009f, 0.06f, 0.016f), new Vector3(0f, side * 24f, i * 9f), dark);
             }
 
-            // 팔: 무릎 아래까지 늘어지고, 끝은 뭉툭한 장갑
-            var leftArm = Pivot("LeftArm", t, new Vector3(-0.3f, 1.55f, 0f));
-            Part(PrimitiveType.Cylinder, "Upper", leftArm, new Vector3(0f, -0.6f, 0f), new Vector3(0.07f, 0.6f, 0.07f), Vector3.zero, felt);
-            Part(PrimitiveType.Sphere, "Mitten", leftArm, new Vector3(0f, -1.25f, 0f), new Vector3(0.14f, 0.18f, 0.1f), Vector3.zero, felt);
-            var rightArm = Pivot("RightArm", t, new Vector3(0.3f, 1.55f, 0f));
-            Part(PrimitiveType.Cylinder, "Upper", rightArm, new Vector3(0f, -0.6f, 0f), new Vector3(0.07f, 0.6f, 0.07f), Vector3.zero, felt);
-            Part(PrimitiveType.Sphere, "Mitten", rightArm, new Vector3(0f, -1.25f, 0f), new Vector3(0.14f, 0.18f, 0.1f), Vector3.zero, felt);
+            var leftArm = Pivot("LeftArm", t, new Vector3(-0.29f, 1.5f, 0f));
+            Sculpt("Arm", leftArm, MascotSculptor.Arm(), felt);
+            var rightArm = Pivot("RightArm", t, new Vector3(0.29f, 1.5f, 0f));
+            Sculpt("Arm", rightArm, MascotSculptor.Arm(), felt);
+            var leftLeg = Pivot("LeftLeg", t, new Vector3(-0.14f, 1f, 0f));
+            Sculpt("Leg", leftLeg, MascotSculptor.Leg(), felt);
+            var rightLeg = Pivot("RightLeg", t, new Vector3(0.14f, 1f, 0f));
+            Sculpt("Leg", rightLeg, MascotSculptor.Leg(), felt);
 
-            var figure = body.AddComponent<PresenceBody>();
-            var so = new SerializedObject(figure);
-            so.FindProperty("leftArm").objectReferenceValue = leftArm;
-            so.FindProperty("rightArm").objectReferenceValue = rightArm;
-            so.FindProperty("head").objectReferenceValue = head;
-            so.ApplyModifiedPropertiesWithoutUndo();
+            var figure = t.gameObject.AddComponent<PresenceBody>();
+            Ref(figure, "leftArm", leftArm);
+            Ref(figure, "rightArm", rightArm);
+            Ref(figure, "head", head);
+            Ref(figure, "leftLeg", leftLeg);
+            Ref(figure, "rightLeg", rightLeg);
             return figure;
+        }
+
+        static void Sculpt(string name, Transform parent, Mesh mesh, Material mat)
+        {
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
         }
 
         static Transform Arm(string name, Transform parent, float x, Material mat)

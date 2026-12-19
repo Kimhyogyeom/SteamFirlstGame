@@ -26,6 +26,8 @@ namespace RecordedRoom
         Flashlight flashlight;
         Presence[] presences;
         string currentKey;
+        bool recorderOnly;
+        bool[] wasDormant;
 
         public static bool IsDone => PlayerPrefs.GetInt(DoneKey, 0) == 1;
         public bool Running { get; private set; }
@@ -34,8 +36,10 @@ namespace RecordedRoom
         void OnEnable() => Loc.Changed += Refresh;
         void OnDisable() => Loc.Changed -= Refresh;
 
-        public void Begin(FirstPersonController p, TapeRecorder r, Flashlight f, Presence[] ps)
+        /// <param name="onlyRecorder">챕터처럼 이동을 이미 익힌 뒤라면 녹음기 사용법만 가르친다.</param>
+        public void Begin(FirstPersonController p, TapeRecorder r, Flashlight f, Presence[] ps, bool onlyRecorder = false)
         {
+            recorderOnly = onlyRecorder;
             player = p;
             recorder = r;
             flashlight = f;
@@ -46,7 +50,8 @@ namespace RecordedRoom
         /// <summary>Esc 메뉴에서 [T]: 튜토리얼을 처음부터 다시 보여준다.</summary>
         public void Replay()
         {
-            if (!player) return;
+            if (!player || !recorder.Owned) return;
+            if (Running) SetDormant(false);
             StopAllCoroutines();
             StartCoroutine(Run());
         }
@@ -66,13 +71,16 @@ namespace RecordedRoom
             Running = true;
             SetDormant(true);
 
-            Vector3 start = player.transform.position;
-            yield return Step("tut.move", () => (player.transform.position - start).sqrMagnitude > moveDistance * moveDistance);
+            if (!recorderOnly)
+            {
+                Vector3 start = player.transform.position;
+                yield return Step("tut.move", () => (player.transform.position - start).sqrMagnitude > moveDistance * moveDistance);
 
-            bool lightWas = flashlight.IsOn;
-            yield return Step("tut.flashlight", () => flashlight.IsOn != lightWas);
+                bool lightWas = flashlight.IsOn;
+                yield return Step("tut.flashlight", () => flashlight.IsOn != lightWas);
+            }
 
-            yield return Step("tut.record", () => recorder.CurrentMode == TapeRecorder.Mode.Recording);
+            yield return Step(recorderOnly ? "tut.record.ch1" : "tut.record", () => recorder.CurrentMode == TapeRecorder.Mode.Recording);
 
             // 녹음에 반드시 무언가 담기도록 그것이 기척을 낸다
             Show("tut.stop");
@@ -82,6 +90,12 @@ namespace RecordedRoom
 
             yield return Step("tut.play", () => recorder.CurrentMode == TapeRecorder.Mode.Playing);
             yield return Step("tut.watch", () => recorder.CurrentMode != TapeRecorder.Mode.Playing);
+
+            if (recorderOnly)
+            {
+                Finish(); // 숨기·소음은 뭉이가 깨어날 때 알려준다
+                yield break;
+            }
 
             Show("tut.noise");
             yield return new WaitForSeconds(infoSeconds);
@@ -121,9 +135,11 @@ namespace RecordedRoom
             hud.ShowHint(chapter ? chapter.Text : Loc.T("tut.go"), 8f);
         }
 
+        // 가르치는 동안만 재우고, 끝나면 원래 상태로 되돌린다
         void SetDormant(bool dormant)
         {
-            foreach (var p in presences) p.Dormant = dormant;
+            if (dormant) wasDormant = System.Array.ConvertAll(presences, p => p.Dormant);
+            for (int i = 0; i < presences.Length; i++) presences[i].Dormant = dormant || wasDormant[i];
         }
 
 #if UNITY_EDITOR

@@ -42,7 +42,7 @@ namespace RecordedRoom.Chapter
             AudioSource.PlayClipAtPoint(ProcAudio.Rustle, transform.position, 0.8f);
             NoiseBus.Emit(transform.position, 2.5f);
             EchoBus.Emit(EchoSound.Rustle, transform.position, 0.8f);
-            if (ChapterObjectives.Instance) ChapterObjectives.Instance.OnPickup(id);
+            if (ChapterObjectives.Instance) ChapterObjectives.Instance.OnPickup(id, transform.position);
             Destroy(gameObject);
         }
     }

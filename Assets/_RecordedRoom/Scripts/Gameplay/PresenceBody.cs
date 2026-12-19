@@ -8,6 +8,9 @@ namespace RecordedRoom.Gameplay
         [SerializeField] Transform leftArm;
         [SerializeField] Transform rightArm;
         [SerializeField] Transform head;
+        [Tooltip("없으면 다리는 움직이지 않는다")]
+        [SerializeField] Transform leftLeg;
+        [SerializeField] Transform rightLeg;
         [SerializeField] Vector2 twitchInterval = new Vector2(0.3f, 2.2f);
 
         Renderer[] renderers;
@@ -39,7 +42,14 @@ namespace RecordedRoom.Gameplay
             float sway = Mathf.Sin(t * (3f + speed01 * 7f)) * (6f + speed01 * 40f);
             leftArm.localRotation = Quaternion.Euler(sway, 0f, 6f);
             rightArm.localRotation = Quaternion.Euler(-sway, 0f, -6f);
-            transform.localRotation = Quaternion.Euler(speed01 * 20f, 0f, 0f);
+            // 인형탈 특유의 뒤뚱거림
+            float waddle = Mathf.Sin(t * (3f + speed01 * 7f)) * speed01;
+            transform.localRotation = Quaternion.Euler(speed01 * 16f, 0f, waddle * 7f);
+            if (leftLeg && rightLeg)
+            {
+                leftLeg.localRotation = Quaternion.Euler(-waddle * 48f, 0f, 0f);
+                rightLeg.localRotation = Quaternion.Euler(waddle * 48f, 0f, 0f);
+            }
 
             // 고개를 불규칙하게 꺾는다
             twitchTimer -= Time.deltaTime;

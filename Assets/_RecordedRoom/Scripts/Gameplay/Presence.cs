@@ -15,6 +15,8 @@ namespace RecordedRoom.Gameplay
         enum State { Idle, Wander, Investigate, Hunt }
 
         [SerializeField] PresenceBody body;
+        [Tooltip("켜면 깨어 있는 동안 늘 보인다 (인형탈 괴물). 끄면 쫓아올 때만 드러난다")]
+        [SerializeField] bool alwaysVisible;
 
         [Header("이동 속도")]
         [SerializeField] float wanderSpeed = 0.8f;
@@ -228,7 +230,7 @@ namespace RecordedRoom.Gameplay
         {
             if (!body) return;
             // 추적 중 가까우면 모습이 드러나고, 가끔 깜빡이며 사라진다
-            bool show = state == State.Hunt && dist < visibleRange && Random.value > 0.06f;
+            bool show = alwaysVisible ? !Dormant : state == State.Hunt && dist < visibleRange && Random.value > 0.06f;
             body.SetVisible(show);
             body.Animate(Mathf.Clamp01(agent.velocity.magnitude / huntSpeed));
         }
@@ -283,6 +285,14 @@ namespace RecordedRoom.Gameplay
 
         /// <summary>밤이 지날수록 빨라진다.</summary>
         public void ApplyNight(int night) => huntSpeed += 0.12f * (night - 1);
+
+        /// <summary>정해진 자리에서 깨어난다.</summary>
+        public void WakeAt(Vector3 point)
+        {
+            if (NavMesh.SamplePosition(point, out NavMeshHit hit, 2f, NavMesh.AllAreas)) agent.Warp(hit.position);
+            Dormant = false;
+            Enter(State.Idle);
+        }
 
         /// <summary>추격전: 등 뒤에서 나타나 끝까지 쫓아온다.</summary>
         public void StartChase(Vector3 spawn, float holdSeconds = 2.5f)

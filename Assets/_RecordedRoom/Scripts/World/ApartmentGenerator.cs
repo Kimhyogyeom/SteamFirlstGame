@@ -64,7 +64,7 @@ namespace RecordedRoom.World
             new Want { Id = id, Place = p, Chance = chance, Count = count, Hide = hide, Surface = surface };
 
         const string Counter = "#counter", Fridge = "#fridge", Tub = "#tub", Sink = "#sink";
-        const string Wardrobe = "painted_wooden_cabinet_02";
+        protected const string Wardrobe = "painted_wooden_cabinet_02";
 
         protected static readonly Dictionary<RoomType, Want[]> Templates = new Dictionary<RoomType, Want[]>
         {
@@ -479,7 +479,7 @@ namespace RecordedRoom.World
 
         // ---------- 가구 ----------
 
-        protected void Furnish(Space s)
+        protected virtual void Furnish(Space s)
         {
             GameObject last = null;
             Surface lastSurface = default;
@@ -521,7 +521,7 @@ namespace RecordedRoom.World
         }
 
         // 방 수의 절반 이상은 숨을 곳이 있게 한다
-        protected void EnsureHidingSpots()
+        protected virtual void EnsureHidingSpots()
         {
             int have = root.GetComponentsInChildren<HidingSpot>().Length;
             int need = Mathf.CeilToInt(rooms.Count * 0.5f);

@@ -26,6 +26,17 @@ namespace RecordedRoom.Chapter
         public bool PowerOn { get; private set; }
         public bool ExitUnlocked => Current == Stage.Escape;
         public event Action Changed;
+        public event Action RecorderTaken;
+        public event Action<Vector3> FuseTaken;
+        /// <summary>전기 복구. true면 체크포인트에서 이어 하는 경우.</summary>
+        public event Action<bool> PowerRestored;
+        public event Action MonsterWoke;
+        public bool MonsterAwake { get; private set; }
+
+        [Tooltip("이만큼 진전이 없으면 다음 목표 쪽에서 소리가 나게 해 방향을 알려준다 (초)")]
+        [SerializeField] float lostSeconds = 60f;
+        [SerializeField] float hintInterval = 20f;
+        float nextHint;
 
         List<Light> poweredLights;
         List<GameObject> chaseBlocks;
@@ -73,9 +84,11 @@ namespace RecordedRoom.Chapter
             presence = FindFirstObjectByType<Presence>();
             recorder.Owned = false;
             if (presence) presence.Dormant = true;
+            nextHint = Time.time + lostSeconds;
+            yield return null; // ChapterStory가 이벤트를 구독한 뒤에 복구한다
 
             int checkpoint = PlayerPrefs.GetInt(CheckpointKey, 0);
-            if (checkpoint >= 1) RestorePower();
+            if (checkpoint >= 1) RestorePower(true);
             if (checkpoint >= 2)
             {
                 voiceLock.Unlock(true);
@@ -89,7 +102,7 @@ namespace RecordedRoom.Chapter
 
         // ---------- 진행 ----------
 
-        public void OnPickup(string id)
+        public void OnPickup(string id, Vector3 position)
         {
             switch (id)
             {
@@ -97,10 +110,12 @@ namespace RecordedRoom.Chapter
                     recorder.Owned = true;
                     Advance(Stage.FindFuses);
                     if (GameDirector.Instance) GameDirector.Instance.OnRecorderObtained();
-                    StartCoroutine(WakeLater(12f));
+                    RecorderTaken?.Invoke();
                     break;
                 case "fuse":
                     FusesFound++;
+                    FuseTaken?.Invoke(position);
+                    if (FusesFound == 1) StartCoroutine(WakeLater(6f));
                     if (FusesFound >= FusesNeeded) Advance(Stage.InsertFuses);
                     else Notify();
                     break;
@@ -112,12 +127,10 @@ namespace RecordedRoom.Chapter
 
         public void InsertFuses()
         {
-            RestorePower();
+            RestorePower(false);
             PlayerPrefs.SetInt(CheckpointKey, 1);
             CaptionBus.Show("cap.powerOn", player.transform.position, CaptionStyle.Live);
             if (GameDirector.Instance) GameDirector.Instance.Scares.Jolt(0.6f, true);
-            // 불이 들어오는 소리에 뭉이가 반응한다
-            NoiseBus.Emit(player.transform.position, 18f);
             Notify();
         }
 
@@ -145,7 +158,7 @@ namespace RecordedRoom.Chapter
         /// <summary>챕터를 끝내면 체크포인트를 지운다.</summary>
         public void Complete() => PlayerPrefs.DeleteKey(CheckpointKey);
 
-        void RestorePower()
+        void RestorePower(bool fromCheckpoint)
         {
             PowerOn = true;
             FusesFound = FusesNeeded;
@@ -154,15 +167,69 @@ namespace RecordedRoom.Chapter
             RemovePickups("fuse");
             foreach (var l in poweredLights) l.enabled = true;
             voiceLock.SetPowered();
-            if (presence) presence.Dormant = false;
             if (Current < Stage.RecordPassword) Current = Stage.RecordPassword;
+            PowerRestored?.Invoke(fromCheckpoint);
+            if (fromCheckpoint) Wake();
         }
 
         IEnumerator WakeLater(float seconds)
         {
             yield return new WaitForSeconds(seconds);
-            // 튜토리얼 중이면 튜토리얼이 끝날 때 깨운다
-            if (presence && GameDirector.Instance && !GameDirector.Instance.InTutorial) presence.Dormant = false;
+            while (GameDirector.Instance && GameDirector.Instance.InTutorial) yield return null;
+            Wake();
+            if (GameDirector.Instance) GameDirector.Instance.OnMonsterAwake();
+        }
+
+        // 플레이어에게서 가장 먼 배회 지점에서 깨운다 (갑자기 옆에 나타나 억울하게 죽지 않도록)
+        void Wake()
+        {
+            if (MonsterAwake || !presence) return;
+            MonsterAwake = true;
+            MonsterWoke?.Invoke();
+            Vector3 best = presence.transform.position;
+            foreach (var p in FindObjectsByType<WanderPoint>(FindObjectsSortMode.None))
+                if ((p.transform.position - player.transform.position).sqrMagnitude > (best - player.transform.position).sqrMagnitude)
+                    best = p.transform.position;
+            presence.WakeAt(best);
+        }
+
+        // ---------- 길 잃음 방지 ----------
+
+        void Update()
+        {
+            if (Time.time < nextHint || ExitUnlocked) return;
+            nextHint = Time.time + hintInterval;
+            if (GameDirector.Instance && GameDirector.Instance.IsPlaying && !GameDirector.Instance.InTutorial && FindTarget(out Vector3 target))
+                CaptionBus.Show("cap.lead", target, CaptionStyle.Live);
+        }
+
+        /// <summary>지금 가야 할 곳.</summary>
+        public bool FindTarget(out Vector3 target)
+        {
+            target = default;
+            Component found = null;
+            switch (Current)
+            {
+                case Stage.FindRecorder: found = NearestPickup("recorder"); break;
+                case Stage.FindFuses: found = NearestPickup("fuse"); break;
+                case Stage.InsertFuses: found = FindFirstObjectByType<FuseBox>(); break;
+                case Stage.RecordPassword: found = FindFirstObjectByType<VoiceSource>(); break;
+                case Stage.PlayPassword: found = voiceLock; break;
+                case Stage.TakeTape: found = NearestPickup("mastertape"); break;
+                case Stage.Escape: found = FindFirstObjectByType<ExitDoor>(); break;
+            }
+            if (!found) return false;
+            target = found.transform.position;
+            return true;
+        }
+
+        Pickup NearestPickup(string id)
+        {
+            Pickup best = null;
+            foreach (var p in FindObjectsByType<Pickup>(FindObjectsSortMode.None))
+                if (p.Id == id && (!best || (p.transform.position - player.transform.position).sqrMagnitude < (best.transform.position - player.transform.position).sqrMagnitude))
+                    best = p;
+            return best;
         }
 
         void Advance(Stage next)
@@ -172,7 +239,11 @@ namespace RecordedRoom.Chapter
             Notify();
         }
 
-        void Notify() => Changed?.Invoke();
+        void Notify()
+        {
+            nextHint = Time.time + lostSeconds;
+            Changed?.Invoke();
+        }
 
         void RemovePickups(string id)
         {

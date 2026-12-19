@@ -36,4 +36,7 @@
 ## 품질 기준 (판매용 게임이 목표)
 - 길찾기 agentHeight는 1.8 유지 (2.0이면 2.1m 문이 전부 막혀 그것이 방을 못 나온다). 집을 만들 때 "그것이 갈 수 없는 방" 경고가 뜨면 반드시 고친다.
 - 화면 흔들림과 발소리는 `FirstPersonController.gait` 하나로 움직인다. 따로 나누지 말 것.
+- 챕터 1 배치는 전부 손 배치(`Chapter1Builder`의 Furnish*). 무작위로 되돌리지 말 것. 사건 순서는 `ChapterStory`, 쪽지·간판 글은 `Loc`.
+- 뭉이 모형은 `MascotSculptor`(수식으로 빚은 메시)로 만든다. Mixamo는 움직임이 더 필요할 때만.
+- 처음부터 끝까지 자동 완주 시험: `Tools/Playtest/playthrough.cs` (PlayerPrefs tutorialDone=1, 체크포인트 삭제, 끝날 때까지 반복 실행). 맵을 고칠 때마다 돌린다.
 - "동작한다"고 보고하기 전에 키보드 입력 시험으로 실제 플레이해 본다: `Tools/Playtest/chase_escape.cs` (Play 모드, PlayerPrefs ch1.checkpoint=2, script_eval file). 끝나면 체크포인트를 지운다.
