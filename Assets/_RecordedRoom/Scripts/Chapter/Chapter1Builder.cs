@@ -640,7 +640,62 @@ namespace RecordedRoom.Chapter
             PlaceTapeDeck(lobby, 1.5f, 7.6f, 180f, 1.04f);
             PlaceTapeDeck(studio, 14.4f, 16.2f, -90f, 0.2f);
             PlaceTapeDeck(props, 3.2f, 28.2f, 200f, 0f);
+            PlaceGuideLamps();
+        }
 
+        // 가야 할 방의 문 위에만 켜지는 비상등. 지도와 같은 방 정보를 쓴다
+        void PlaceGuideLamps()
+        {
+            var plan = gameObject.AddComponent<FloorPlan>();
+            var map = new Dictionary<Space, FloorPlan.Area>();
+            foreach (var s in new List<Space>(rooms) { corridor })
+            {
+                var area = new FloorPlan.Area { Name = s.Name, Rect = UnityEngine.Rect.MinMaxRect(s.X0, s.Z0, s.X1, s.Z1), Below = IsBasement(s), Hall = s.IsCorridor || s == tunnel };
+                foreach (var d in s.Doors)
+                {
+                    bool flat = d.Side == Side.North || d.Side == Side.South;
+                    area.Doors.Add(flat ? new Vector3(d.Along, 1f, d.Side == Side.North ? s.Z1 : s.Z0) : new Vector3(d.Side == Side.East ? s.X1 : s.X0, 0f, d.Along));
+                }
+                plan.Areas.Add(area);
+                map[s] = area;
+            }
+            var hall = map[corridor];
+            plan.AddLamp(GuideLamp(lobby, 12f, 3.5f, Vector3.left), map[lobby], map[office]);
+            plan.AddLamp(GuideLamp(lobby, 5.75f, 10f, Vector3.back), map[lobby], hall, map[dressing], map[sound], map[props], map[studio], map[control]);
+            plan.AddLamp(GuideLamp(corridor, 5.75f, 10f, Vector3.forward), hall, map[lobby], map[office]);
+            plan.AddLamp(GuideLamp(corridor, HallX0, 15f, Vector3.right), hall, map[dressing]);
+            plan.AddLamp(GuideLamp(corridor, HallX0, 23f, Vector3.right), hall, map[sound]);
+            plan.AddLamp(GuideLamp(corridor, HallX0, 31f, Vector3.right), hall, map[props]);
+            plan.AddLamp(GuideLamp(corridor, HallX1, ControlDoorZ, Vector3.left), hall, map[control]);
+
+            var below = map[tunnel];
+            plan.AddLamp(GuideLamp(pit, 105f, 8f, Vector3.back), map[pit]);
+            plan.AddLamp(GuideLamp(tunnel, 103.5f, 13f, Vector3.right), below, map[boiler]);
+            plan.AddLamp(GuideLamp(tunnel, 103.5f, 26f, Vector3.right), below, map[pump]);
+            plan.AddLamp(GuideLamp(tunnel, 106.5f, 12.5f, Vector3.left), below, map[oldSet]);
+            plan.AddLamp(GuideLamp(tunnel, 106.5f, 23.5f, Vector3.left), below, map[oldSet]);
+        }
+
+        Light GuideLamp(Space s, float x, float z, Vector3 into)
+        {
+            Vector3 wall = new Vector3(x, doorHeight + 0.24f, z) + into * (wallThickness * 0.5f + 0.02f);
+            Vector3 across = new Vector3(Mathf.Abs(into.z), 0f, Mathf.Abs(into.x)), deep = new Vector3(Mathf.Abs(into.x), 0f, Mathf.Abs(into.z));
+            Box("GuideLampBase", s.Root, wall + into * 0.02f, across * 0.3f + deep * 0.04f + Vector3.up * 0.16f, catalog.trim, false);
+            var bulb = Box("GuideLampBulb", s.Root, wall + into * 0.08f, across * 0.2f + deep * 0.09f + Vector3.up * 0.09f, catalog.glass, false);
+            for (int i = -1; i <= 1; i++)
+                Box("GuideLampCage", s.Root, wall + into * 0.135f + across * (i * 0.08f), across * 0.01f + deep * 0.01f + Vector3.up * 0.14f, catalog.trim, false);
+
+            var light = new GameObject("GuideLight").AddComponent<Light>();
+            light.transform.SetParent(s.Root, false);
+            light.transform.position = wall + into * 0.3f + Vector3.down * 0.05f;
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.66f, 0.26f);
+            light.intensity = 1.7f;
+            light.range = 3.6f;
+            light.shadows = LightShadows.None;
+            light.gameObject.AddComponent<Gameplay.FlickerLight>().Configure(0.45f, new Vector2(1.5f, 5f));
+            light.gameObject.AddComponent<LampGlow>().Init(bulb.GetComponent<Renderer>());
+            return light;
         }
 
         // 숨기는 자리 (x, 놓이는 높이, z). 방마다 하나를 고르며, 바로 전 판과 같은 자리는 피한다
@@ -809,7 +864,7 @@ namespace RecordedRoom.Chapter
                 HallEnd = new Vector3(5.75f, 0f, 29.5f),
                 HallX0 = HallX0, HallX1 = HallX1, HallZ0 = corridor.Z0, HallZ1 = HallZ1,
             });
-            gameObject.AddComponent<Hauntings>().Init(Figure(corridor, Vector3.zero, 0f), loose, gnomes[0]);
+            gameObject.AddComponent<Hauntings>().Init(Figure(corridor, Vector3.zero, 0f), loose);
             AssembleBasement();
         }
     }

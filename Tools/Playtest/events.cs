@@ -13,6 +13,7 @@ void At(float x, float z, float yaw) { cc.enabled = false; pl.SetPositionAndRota
 async System.Threading.Tasks.Task Shot(string n) { ScreenCapture.CaptureScreenshot(dir + n + ".png"); await System.Threading.Tasks.Task.Delay(100); }
 try {
   while (!gd.IsPlaying) await System.Threading.Tasks.Task.Delay(50);
+  await System.Threading.Tasks.Task.Delay(600); bool sheet = Time.timeScale == 0f; await Shot("00_jobsheet"); Keys(Key.E); await System.Threading.Tasks.Task.Delay(150); Keys(); await System.Threading.Tasks.Task.Delay(300); log.Append("jobsheet=" + sheet + " closed=" + (Time.timeScale == 1f) + " | ");
   At(15.8f, 3.3f, -90); await Wait(0.5f);
   foreach (var p in UnityEngine.Object.FindObjectsByType<Pickup>(FindObjectsSortMode.None)) if (p.Id == "recorder") { p.Interact(); break; }
   float lim = Time.time + 16; while (!gd.InTutorial && Time.time < lim) await System.Threading.Tasks.Task.Delay(30);

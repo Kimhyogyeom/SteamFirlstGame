@@ -45,6 +45,8 @@
 - 화면 흔들림과 발소리는 `FirstPersonController.gait` 하나로 움직인다. 따로 나누지 말 것.
 - 챕터 1 배치는 전부 손 배치(`Chapter1Builder`의 Furnish*). 무작위로 되돌리지 말 것. 큰 사건 순서는 `ChapterStory`, 사이사이 작은 이상 현상은 `Hauntings`, 문은 `HauntedDoor`(id로 찾음), 쪽지 글은 `Loc`.
 - 화면 글자는 최소로: 빛나는 간판 글자 금지(방 이름은 `make_posters.py`의 낡은 명패), 목표는 바뀔 때만 잠깐 + Tab, 설명 대신 문·불·소리로 이끈다. 챕터 번호를 화면에 쓰지 않고 제목은 첫 추격 뒤에 띄운다.
+- 길 안내는 세 가지로 한다: 시작할 때 의뢰서(처음 하는 사람만), [Tab] 종이 지도(`UI/FieldMap`), 가야 할 방 문 위에만 켜지는 비상등(`Chapter/FloorPlan`). 단계를 바꾸면 `ChapterObjectives.FindTargets`와 `Loc`의 obj.*·step.*·room.*을 같이 고치고 `Tools/Playtest/guide.cs`로 확인한다.
+- 첫 추격(`Introduced`) 전에는 무작위 이상 현상을 내지 않는다. 놀래킨 물건을 이유 없이 없애지 않는다.
 - 글꼴은 나눔명조(화면)·나눔펜(쪽지), OFL 라이선스 `Fonts/`.
 - 사건 시험: `Tools/Playtest/events.cs` (갇힘·녹음기 안내·엿보기·문 부수기).
 - 퓨즈·테이프 자리는 판마다 바뀐다(`Chapter1Builder`의 *Spots, 직전 판과 다른 자리). 자리를 고치면 `Tools/Playtest/spots.cs`로 전부 집을 수 있는지 본다.

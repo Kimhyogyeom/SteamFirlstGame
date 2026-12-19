@@ -239,7 +239,10 @@ namespace RecordedRoom.Chapter
             if (Time.time < nextHint || ExitUnlocked || Quiet) return;
             nextHint = Time.time + hintInterval;
             if (GameDirector.Instance && GameDirector.Instance.IsPlaying && !GameDirector.Instance.InTutorial && FindTarget(out Vector3 target))
+            {
                 LeadTo(target);
+                GameDirector.Instance.RemindObjective();
+            }
         }
 
         // 글 대신 목적지 쪽 문이 스르르 열린다
@@ -278,6 +281,28 @@ namespace RecordedRoom.Chapter
             if (!found) return false;
             target = found.transform.position;
             return true;
+        }
+
+        /// <summary>가도 되는 곳 전부 (지도와 비상등용). 순서가 상관없는 일은 여러 곳이 나온다.</summary>
+        public void FindTargets(List<Vector3> result)
+        {
+            result.Clear();
+            if (Current == Stage.FindFuses)
+            {
+                foreach (var p in FindObjectsByType<Pickup>(FindObjectsSortMode.None))
+                    if (p.Id == "fuse") result.Add(p.transform.position);
+            }
+            else if (Current == Stage.Valves)
+            {
+                foreach (var v in Basement.Set.Valves)
+                    if (!v.Open) result.Add(v.transform.position);
+            }
+            else if (FindTarget(out Vector3 one))
+            {
+                result.Add(one);
+                if (Current != Stage.SongOrder) return;
+                foreach (var toy in Basement.Set.Toys) result.Add(toy.transform.position);
+            }
         }
 
         Pickup NearestPickup(string id)

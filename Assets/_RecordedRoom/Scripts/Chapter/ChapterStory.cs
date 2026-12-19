@@ -102,6 +102,8 @@ namespace RecordedRoom.Chapter
             set.Moonlight.enabled = false; // 바깥 달빛이 끊긴다
             Scares.Jolt(0.5f, true);
             Scares.KillLightsNear(player.transform.position, 40f, 0.9f);
+            yield return new WaitForSeconds(1.6f);
+            if (!objectives.HasRecorder) Director.RemindObjective();
 
             // 인형은 안 보는 사이에만 고개를 돌려 나를 본다
             while (!objectives.PowerOn && !objectives.HasRecorder)

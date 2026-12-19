@@ -219,6 +219,14 @@ namespace RecordedRoom.UI
 
         public void SetObjective(string text) => objective.text = text;
 
+        /// <summary>챕터: [Tab]으로 들어 올리는 종이 지도를 만든다.</summary>
+        public FieldMap CreateMap(Transform viewer, Chapter.FloorPlan plan)
+        {
+            var map = gameObject.AddComponent<FieldMap>();
+            map.Init(objective.transform.parent, handwriting, viewer, plan, captionTexts[0].transform.GetSiblingIndex()); // 소리 자막은 지도 위에, 나머지 글은 아래에
+            return map;
+        }
+
         public void ShowObjective(bool show)
         {
             if (objective.enabled != show) objective.enabled = show;

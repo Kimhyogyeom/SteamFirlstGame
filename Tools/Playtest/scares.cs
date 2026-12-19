@@ -15,6 +15,6 @@ log.Append("ambush=" + peeker.IsVisible); await Wait(0.3f); await Shot("s1_ambus
 At(5.75f, 34f, 180); await Wait(0.4f); log.Append(" | dark=" + h.Trigger(9)); lim = Time.time + 4; while (!peeker.IsVisible && Time.time < lim) await System.Threading.Tasks.Task.Delay(5);
 await Wait(0.4f); await Shot("s2_dark"); await Wait(0.55f); await Shot("s2_face"); await Wait(2f); log.Append(" gone=" + !peeker.IsVisible);
 At(5.75f, 22f, 180); await Wait(0.4f); log.Append(" | dash=" + h.Trigger(7)); await Wait(0.6f); await Shot("s3_dash"); await Wait(2.5f); log.Append(" gone=" + !peeker.IsVisible);
-At(5.75f, 21f, 0); await Wait(0.4f); log.Append(" | doll=" + h.Trigger(8)); await Wait(0.9f); await Shot("s4_doll"); await Wait(2.5f); fp.transform.rotation = Quaternion.Euler(0, 180, 0); await Wait(0.3f); log.Append(" gone=" + !GameObject.Find("HangingDoll"));
+At(5.75f, 18.5f, 0); await Wait(0.4f); log.Append(" | doll=" + h.Trigger(8)); await Wait(0.9f); await Shot("s4_doll"); await Wait(2.5f); fp.transform.rotation = Quaternion.Euler(0, 180, 0); await Wait(0.3f); log.Append(" stays=" + (bool)GameObject.Find("HangingDoll")); fp.transform.rotation = Quaternion.identity; await Wait(0.5f); await Shot("s4_doll_again");
 At(5.75f, 30f, 0); gd.Scares.ScheduleBehind(0f); await Wait(0.5f); fp.transform.rotation = Quaternion.Euler(0, 180, 0); await Wait(0.15f); await Shot("s5_behind"); await Wait(1f);
 return log + " playing=" + gd.IsPlaying;

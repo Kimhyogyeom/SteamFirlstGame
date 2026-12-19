@@ -16,7 +16,7 @@ namespace RecordedRoom.Chapter
     /// </summary>
     public class Hauntings : MonoBehaviour
     {
-        [SerializeField] Vector2 interval = new Vector2(11f, 22f);
+        [SerializeField] Vector2 interval = new Vector2(18f, 36f);
         [Tooltip("쫓기거나 큰 사건이 끝난 뒤 쉬는 시간 (초)")]
         [SerializeField] float restSeconds = 6f;
 
@@ -34,16 +34,15 @@ namespace RecordedRoom.Chapter
         Flashlight torch;
         Collider playerBody;
         Transform cam;
-        Transform doll;
+        bool dollHung;
         float next, nextBig;
         bool ambushed, figureBusy;
         int last = -1;
 
-        public void Init(PresenceBody figure, List<Transform> looseProps, Transform dollToHang)
+        public void Init(PresenceBody figure, List<Transform> looseProps)
         {
             peeker = figure;
             loose.AddRange(looseProps);
-            doll = dollToHang;
         }
 
         void OnEnable() => HauntedDoor.OpenedByHand += OnDoorOpened;
@@ -65,7 +64,8 @@ namespace RecordedRoom.Chapter
         {
             var director = GameDirector.Instance;
             if (!director || !director.IsPlaying) return;
-            if (!objectives.HasRecorder || objectives.Quiet || objectives.ExitUnlocked || director.InTutorial || director.AnyHunting || player.IsHidden)
+            // 첫 추격 전에는 정해진 이야기만 보여준다. 이유 없는 일이 먼저 터지면 무섭기보다 어리둥절하다
+            if (!objectives.Introduced || objectives.Quiet || objectives.ExitUnlocked || director.InTutorial || director.AnyHunting || player.IsHidden)
             {
                 next = Mathf.Max(next, Time.time + restSeconds);
                 return;
@@ -353,29 +353,32 @@ namespace RecordedRoom.Chapter
 
         bool DollDrops()
         {
-            if (!doll) return false;
+            if (dollHung || figureBusy) return false;
             Vector3 forward = FlatForward();
             if (Physics.SphereCast(cam.position, 0.25f, forward, out _, 1.7f, ~0, QueryTriggerInteraction.Ignore)) return false;
             Vector3 spot = cam.position + forward * 1.25f;
             if (!Physics.Raycast(spot, Vector3.up, out RaycastHit ceiling, 4f, ~0, QueryTriggerInteraction.Ignore)) return false;
+            foreach (var d in HauntedDoor.All)
+                if (Vector3.Distance(d.Center, spot) < 1.8f) return false; // 문간을 막지 않는다
             StartCoroutine(HangDoll(ceiling.point, spot.y));
             return true;
         }
 
-        // 거꾸로 매달린 채 눈높이에서 흔들리다가, 보지 않는 사이에 없어진다
+        // 작은 뭉이 인형이 거꾸로 매달린다. 없어지지 않고 계속 그 자리에 있으며, 보지 않는 사이에 나를 향해 돌아 있다
         IEnumerator HangDoll(Vector3 ceiling, float eyeHeight)
         {
             const float size = 0.6f;
             uint lightMask = peeker.GetComponentInChildren<Renderer>(true).renderingLayerMask; // 손에 든 것을 비추는 불은 받지 않게 뭉이와 같은 층
-            var source = doll;
-            doll = null; // 한 판에 한 번만
+            dollHung = true; // 한 판에 한 번만
             var pivot = new GameObject("HangingDoll").transform;
             Vector3 toMe = player.transform.position - ceiling;
             toMe.y = 0f;
             Quaternion facing = Quaternion.LookRotation(toMe);
             pivot.SetPositionAndRotation(ceiling, facing);
 
-            var body = Instantiate(source, pivot);
+            var figure = Instantiate(peeker, pivot);
+            figure.SetVisible(true);
+            var body = figure.transform;
             body.localRotation = Quaternion.Euler(0f, 0f, 180f);
             var renderers = body.GetComponentsInChildren<Renderer>();
             float height = 0.1f;
@@ -392,11 +395,11 @@ namespace RecordedRoom.Chapter
             cord.GetComponent<Renderer>().sharedMaterial = renderers[0].sharedMaterial;
             cord.SetParent(pivot, false);
 
-            Flashlight.Subjects.Add(body);
             float length = Mathf.Max(0.05f, ceiling.y - eyeHeight - size * 0.55f);
             bool landed = false;
             float start = Time.time;
-            while (Time.time - start < 40f)
+            float yaw = facing.eulerAngles.y, push = 0f;
+            while (true)
             {
                 float t = Time.time - start;
                 float fall = Mathf.Min(length, 6f * t * t);
@@ -410,12 +413,16 @@ namespace RecordedRoom.Chapter
                 cord.localPosition = Vector3.down * (fall * 0.5f);
                 cord.localScale = new Vector3(0.012f, fall * 0.5f, 0.012f);
                 float swing = landed ? Mathf.Sin(t * 5f) * 16f * Mathf.Exp(-t * 0.35f) : 0f;
-                pivot.rotation = facing * Quaternion.Euler(swing * 0.3f, 0f, swing);
-                if (t > 3f && Vector3.Angle(cam.forward, body.position - cam.position) > 70f) break;
+                Vector3 away = pivot.position - player.transform.position;
+                away.y = 0f;
+                if (t > 3f && Vector3.Angle(cam.forward, body.position - cam.position) > 70f && away.sqrMagnitude > 1f)
+                    yaw = Quaternion.LookRotation(-away).eulerAngles.y;
+                // 지나가면 몸에 밀려 비켜난다
+                push = Mathf.Lerp(push, landed ? Mathf.Clamp01((1f - away.magnitude) / 0.6f) * 42f : 0f, 6f * Time.deltaTime);
+                Vector3 axis = away.sqrMagnitude > 0.001f ? Vector3.Cross(away.normalized, Vector3.up) : Vector3.right;
+                pivot.rotation = Quaternion.AngleAxis(push, axis) * Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(swing * 0.3f, 0f, swing);
                 yield return null;
             }
-            Flashlight.Subjects.Remove(body);
-            Destroy(pivot.gameObject);
         }
 
         // ---------- 물건이 날아간다 ----------

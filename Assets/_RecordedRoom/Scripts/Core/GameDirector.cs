@@ -38,6 +38,7 @@ namespace RecordedRoom
         Hud hud;
         ScareDirector scares;
         ChapterObjectives objectives;
+        FieldMap map;
         ApartmentGenerator generator;
         TutorialDirector tutorial;
         FirstPersonController player;
@@ -105,7 +106,11 @@ namespace RecordedRoom
             total = FindObjectsByType<Keepsake>(FindObjectsSortMode.None).Length;
             generator = FindFirstObjectByType<ApartmentGenerator>();
             objectives = FindFirstObjectByType<ChapterObjectives>();
-            if (objectives) objectives.Changed += OnObjectiveChanged;
+            if (objectives)
+            {
+                objectives.Changed += OnObjectiveChanged;
+                map = hud.CreateMap(player.transform, FloorPlan.Instance);
+            }
             int unit = 302;
             if (generator)
             {
@@ -135,7 +140,14 @@ namespace RecordedRoom
             if (phase != Phase.Intro) yield break;
             phase = Phase.Playing;
             player.InputEnabled = true;
-            if (objectives) hud.ShowHint(objectives.PowerOn ? objectives.Text : Loc.T("ch1.basics"), 10f);
+            if (objectives)
+            {
+                hud.ShowHint(objectives.PowerOn ? objectives.Text : Loc.T("ch1.basics"), 10f);
+                if (objectives.PowerOn || TutorialDirector.IsDone) yield break;
+                // 처음 하는 사람: 왜 왔는지부터. 검은 화면에서 의뢰서를 읽고, 접으면 로비가 보인다
+                yield return new WaitForSeconds(0.1f);
+                ReadNote(Loc.T("note.job"));
+            }
             else if (TutorialDirector.IsDone) hud.ShowHint(Loc.T("tut.go"), controlsHintSeconds);
             else tutorial.Begin(player, recorder, flashlight, presences);
         }
@@ -176,7 +188,8 @@ namespace RecordedRoom
 
             hud.SetPrompt(interactor.CurrentPrompt);
             hud.UpdateRecorder(recorder);
-            hud.ShowObjective(!InTutorial && (!objectives || (kb != null && kb.tabKey.isPressed)));
+            hud.ShowObjective(!InTutorial && !objectives);
+            if (map) map.Show(!InTutorial && !player.IsHidden && kb != null && kb.tabKey.isPressed);
             hud.SetStamina(player.Stamina01);
             hud.SetHiding(player.IsHidden, breath.Breath01, breath.Holding);
             if (player.IsHidden && !wasHidden) hud.ShowHint(Loc.T("hide.hint"), 6f);
@@ -405,7 +418,7 @@ namespace RecordedRoom
 
         void ShowPausePanel()
         {
-            if (paused) hud.ShowPause(Loc.T("pause.title"), Loc.T("pause.body"), Loc.T("pause.footer"));
+            if (paused) hud.ShowPause(Loc.T("pause.title"), objectives ? string.Format(Loc.T("pause.body.ch1"), objectives.Text) : Loc.T("pause.body"), Loc.T("pause.footer"));
             else hud.ShowPause(null, null, null);
         }
 
