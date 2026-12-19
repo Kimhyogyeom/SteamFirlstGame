@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using RecordedRoom.World;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.Rendering.Universal;
 
 namespace RecordedRoom.Chapter
 {
@@ -98,6 +99,100 @@ namespace RecordedRoom.Chapter
             }
         }
 
+        // ---------- 방송국다운 벽·등 ----------
+
+        readonly Dictionary<Color, Material> paints = new Dictionary<Color, Material>();
+
+        Material Paint(Color c)
+        {
+            if (!paints.TryGetValue(c, out var m)) paints[c] = m = new Material(catalog.peeling) { color = c };
+            return m;
+        }
+
+        // 아래쪽에 바랜 페인트 판과 손잡이 띠를 두른다
+        protected override void DecorateWall(Space s, Transform parent, bool alongX, float plane, float from, float to, float inward)
+        {
+            if (s == studio || s == sound || s == props) return;
+            Color c = s == dressing ? new Color(0.62f, 0.36f, 0.4f) : s == office || s == control ? new Color(0.36f, 0.44f, 0.52f) : new Color(0.32f, 0.52f, 0.47f);
+            float mid = (from + to) * 0.5f, len = to - from;
+            Panel(parent, alongX, plane + inward * (wallThickness * 0.5f + 0.006f), mid, 0.55f, len, 1.05f, 0.012f, Paint(c));
+            Panel(parent, alongX, plane + inward * (wallThickness * 0.5f + 0.014f), mid, 1.1f, len, 0.06f, 0.028f, catalog.trim);
+        }
+
+        void Panel(Transform parent, bool alongX, float plane, float along, float y, float length, float height, float depth, Material m)
+        {
+            Vector3 c = alongX ? new Vector3(along, y, plane) : new Vector3(plane, y, along);
+            Vector3 size = alongX ? new Vector3(length, height, depth) : new Vector3(depth, height, length);
+            Box("WallPanel", parent, c, size, m, false);
+        }
+
+        // 매달린 전구 대신 사무실 형광등
+        protected override Light HangingBulb(Transform parent, Vector3 floorPos, bool on, float intensity, bool flicker)
+        {
+            Vector3 top = new Vector3(floorPos.x, wallHeight - 0.035f, floorPos.z);
+            Box("LampCase", parent, top, new Vector3(0.34f, 0.07f, 1.24f), catalog.appliance, false);
+            var tube = Box("LampTube", parent, top + Vector3.down * 0.045f, new Vector3(0.26f, 0.025f, 1.14f), catalog.glass, false);
+            if (!on) return null;
+
+            var go = new GameObject("Fluorescent");
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(top + Vector3.down * 0.12f, Quaternion.Euler(90f, 0f, 0f));
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(0.8f, 0.95f, 0.88f);
+            light.intensity = intensity * 2.6f;
+            light.range = 6f;
+            light.shadows = LightShadows.None;
+            go.AddComponent<Gameplay.FlickerLight>().Configure(flicker ? 0.5f : 0.05f, flicker ? new Vector2(1.5f, 6f) : new Vector2(40f, 120f));
+            go.AddComponent<LampGlow>().Init(tube.GetComponent<Renderer>());
+            return light;
+        }
+
+        void Poster(Space s, string name, float x, float z, float yaw, float height, float width, float tilt = 0f)
+        {
+            var tex = System.Array.Find(catalog.posters, t => t && t.name == name);
+            if (!tex) return;
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Destroy(go.GetComponent<Collider>());
+            go.name = name;
+            go.transform.SetParent(s.Root, false);
+            var facing = Quaternion.Euler(0f, yaw, 0f);
+            go.transform.SetPositionAndRotation(new Vector3(x, height, z) + facing * Vector3.forward * 0.035f, facing * Quaternion.Euler(0f, 180f, tilt));
+            go.transform.localScale = new Vector3(width, width * tex.height / tex.width, 1f);
+            var m = new Material(catalog.paper);
+            m.SetTexture("_BaseMap", tex);
+            m.SetTextureScale("_BaseMap", Vector2.one);
+            go.GetComponent<Renderer>().sharedMaterial = m;
+        }
+
+        // 방마다 울림을 다르게
+        void Echo(Space s, AudioReverbPreset preset)
+        {
+            var go = new GameObject("Reverb");
+            go.transform.SetParent(s.Root, false);
+            go.transform.position = s.Center + Vector3.up * 1.4f;
+            var zone = go.AddComponent<AudioReverbZone>();
+            float half = Mathf.Max(s.X1 - s.X0, s.Z1 - s.Z0) * 0.5f;
+            zone.minDistance = half * 0.8f;
+            zone.maxDistance = half + 1.5f;
+            zone.reverbPreset = preset;
+        }
+
+        // 벽을 뚫고 옆방까지 비추지 않도록 방마다 조명 층을 나눈다 (0번 층은 사람·뭉이·손에 든 물건)
+        void SeparateRoomLighting()
+        {
+            var all = new List<Space>(rooms) { corridor };
+            for (int i = 0; i < all.Count; i++)
+            {
+                uint layer = 1u << (i + 1);
+                foreach (var t in new[] { all[i].Root, structure.Find(all[i].Name + "_Shell") })
+                    foreach (var r in t.GetComponentsInChildren<Renderer>(true)) r.renderingLayerMask = layer;
+                foreach (var l in all[i].Root.GetComponentsInChildren<Light>(true))
+                    l.GetUniversalAdditionalLightData().renderingLayers = l.shadows == LightShadows.None ? layer | 1u : uint.MaxValue;
+            }
+            foreach (var l in player.GetComponentsInChildren<Light>(true)) l.GetUniversalAdditionalLightData().renderingLayers = uint.MaxValue;
+        }
+
         // ---------- 손으로 짠 배치 (숫자는 m, 방향은 도: 0=북(+Z)을 봄, 90=동, 180=남, -90=서) ----------
 
         protected override void EnsureHidingSpots() { }
@@ -132,6 +227,8 @@ namespace RecordedRoom.Chapter
             At(lobby, "cardboard_box_01", 11.4f, 0.6f, 12f);
             At(lobby, "cardboard_box_01", 10.8f, 0.7f, -20f);
             At(lobby, "cardboard_box_01", 11.2f, 0.65f, 5f, 0.35f, false);
+            Poster(lobby, "poster_show", 10.6f, 9.9f, 180f, 1.65f, 0.72f);
+            Poster(lobby, "poster_show", 11.9f, 5.6f, -90f, 1.65f, 0.62f, 2f);
             At(lobby, "korean_fire_extinguisher_01", 7.4f, 9.7f, 180f);
             Wall(lobby, "wall_clock", 7.4f, 9.88f, 180f, 1.9f);
             WallSign.Create(lobby.Root, "sign.show", new Vector3(2.6f, 2.2f, 9.885f), Vector3.back, new Vector2(4f, 0.5f), 0.3f, new Color(0.8f, 0.45f, 0.35f));
@@ -150,6 +247,7 @@ namespace RecordedRoom.Chapter
             At(office, "steel_frame_shelves_01", 14.2f, 6.6f, 180f);
             At(office, "drawer_cabinet", 16.2f, 6.6f, 180f);
             Hide(office, 13.1f, 0.5f, 0f, "hide.closet");
+            Poster(office, "calendar", 15.2f, 0.1f, 0f, 1.6f, 0.5f);
             Wall(office, "wall_clock", 17.88f, 5.6f, -90f, 1.9f);
         }
 
@@ -256,8 +354,15 @@ namespace RecordedRoom.Chapter
             At(corridor, "cardboard_box_01", 4.85f, 27.4f, 4f);
             At(corridor, "cardboard_box_01", 4.9f, 28f, -8f);
             At(corridor, "wheelchair_01", 5.75f, 38.9f, 180f);
-            float[] frames = { 13.2f, 17.2f, 20.9f, 29f };
-            for (int i = 0; i < frames.Length; i++) Wall(corridor, i % 2 == 0 ? "hanging_picture_frame_01" : "hanging_picture_frame_02", 4.62f, frames[i], 90f, 1.6f);
+            // 복도를 걸을수록 그림이 이상해진다
+            Poster(corridor, "poster_show", 6.9f, 12.6f, -90f, 1.65f, 0.62f);
+            Poster(corridor, "drawing_happy", 4.6f, 17.3f, 90f, 1.55f, 0.46f, 3f);
+            Poster(corridor, "drawing_happy", 4.6f, 18.1f, 90f, 1.62f, 0.4f, -5f);
+            Poster(corridor, "drawing_eyes", 4.6f, 20.9f, 90f, 1.55f, 0.48f, -2f);
+            Poster(corridor, "drawing_eyes", 4.6f, 26.4f, 90f, 1.6f, 0.44f, 6f);
+            Poster(corridor, "drawing_bad", 4.6f, 28.6f, 90f, 1.55f, 0.52f, 2f);
+            Poster(corridor, "drawing_bad", 4.6f, 34f, 90f, 1.6f, 0.48f, -8f);
+            Poster(corridor, "drawing_bad", 5.75f, 39.9f, 180f, 1.6f, 0.7f, 4f);
 
             // 복도를 걸을 때 멀리서도 읽히는 돌출 간판
             BladeSign("sign.fuse", HallX0, 12.3f);
@@ -357,6 +462,19 @@ namespace RecordedRoom.Chapter
             Reach(HangingBulb(lobby.Root, new Vector3(2.6f, 0f, 6.2f), true, 0.9f, true), 6.5f);
             Reach(HangingBulb(lobby.Root, new Vector3(8.3f, 0f, 7.4f), true, 1.3f, false), 6.5f); // 뭉이 인형 앞
             Reach(HangingBulb(office.Root, new Vector3(14.6f, 0f, 3.5f), true, 1f, false), 5f);
+
+            // 뭉이 인형만 비추는 진열 조명
+            var display = new GameObject("DisplaySpot").AddComponent<Light>();
+            display.transform.SetParent(lobby.Root, false);
+            display.transform.position = new Vector3(8.1f, 2.5f, 7.1f);
+            display.transform.LookAt(new Vector3(8.3f, 1.2f, 8.9f));
+            display.type = LightType.Spot;
+            display.color = new Color(1f, 0.86f, 0.62f);
+            display.intensity = 14f;
+            display.range = 5f;
+            display.spotAngle = 52f;
+            display.innerSpotAngle = 20f;
+            display.shadows = LightShadows.Soft;
 
             // 열린 문으로 새어 나온 빛줄기가 로비 바닥에 깔려 첫 목적지를 알린다
             var spill = new GameObject("OfficeSpill").AddComponent<Light>();
@@ -572,6 +690,15 @@ namespace RecordedRoom.Chapter
 
         protected override void OnGenerated()
         {
+            SeparateRoomLighting();
+            Echo(lobby, AudioReverbPreset.Livingroom);
+            Echo(office, AudioReverbPreset.Room);
+            Echo(corridor, AudioReverbPreset.StoneCorridor);
+            Echo(studio, AudioReverbPreset.Auditorium);
+            Echo(dressing, AudioReverbPreset.Room);
+            Echo(sound, AudioReverbPreset.PaddedCell);
+            Echo(props, AudioReverbPreset.Stoneroom);
+
             var objectives = gameObject.AddComponent<ChapterObjectives>();
             objectives.Init(poweredLights, chaseBlocks, voiceLock,
                             new Vector3((HallX0 + HallX1) * 0.5f, 0f, HallZ1 - 1.5f),

@@ -129,6 +129,8 @@ namespace RecordedRoom.Chapter
         {
             RestorePower(false);
             PlayerPrefs.SetInt(CheckpointKey, 1);
+            Sfx.PlayAt("power_on", player.transform.position, 1f);
+            Sfx.PlayAt("laugh", player.transform.position + player.transform.forward * 9f, 0.9f, 25f);
             CaptionBus.Show("cap.powerOn", player.transform.position, CaptionStyle.Live);
             if (GameDirector.Instance) GameDirector.Instance.Scares.Jolt(0.6f, true);
             Notify();
@@ -148,11 +150,23 @@ namespace RecordedRoom.Chapter
         {
             PlayerPrefs.SetInt(CheckpointKey, 2);
             Advance(Stage.Escape);
-            foreach (var b in chaseBlocks) b.SetActive(true);
+            StartCoroutine(SlamDoors());
             foreach (var lamp in FindObjectsByType<FlickerLight>(FindObjectsSortMode.None)) lamp.Configure(0.75f, new Vector2(0.4f, 1.5f));
             player.Adrenaline = true;
             if (presence) presence.StartChase(chaseSpawn);
             if (GameDirector.Instance) GameDirector.Instance.OnChaseStarted();
+        }
+
+        // 뭉이 쪽(복도 끝)부터 차례로 닫혀 소리가 내게 다가온다
+        IEnumerator SlamDoors()
+        {
+            chaseBlocks.Sort((a, b) => b.transform.position.z.CompareTo(a.transform.position.z));
+            foreach (var b in chaseBlocks)
+            {
+                b.SetActive(true);
+                Sfx.PlayAt("door_slam", b.transform.position, 0.8f, 30f);
+                yield return new WaitForSeconds(0.28f);
+            }
         }
 
         /// <summary>챕터를 끝내면 체크포인트를 지운다.</summary>

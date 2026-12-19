@@ -46,6 +46,7 @@ namespace RecordedRoom.EditorTools
             // 새 씬을 만들면 그 전에 불러온 에셋이 내려가므로 카탈로그는 씬을 만든 뒤에 준비한다
             var catalog = BuildCatalog();
             SetupLighting();
+            SetupPipeline();
 
             var player = PlacePlayer();
             var presence = PlacePresence(chapter);
@@ -109,6 +110,10 @@ namespace RecordedRoom.EditorTools
             catalog.glass = Mat("WindowGlass", new Color(0.04f, 0.05f, 0.07f), 0.9f, null, Vector2.one, new Color(0.035f, 0.05f, 0.09f));
             catalog.paper = Mat("Newspaper", Color.white, 0.02f, "Newspaper", Vector2.one);
 
+            catalog.ceiling.SetFloat("_BumpScale", 0.35f);
+            catalog.posters = System.Array.ConvertAll(AssetDatabase.FindAssets("t:Texture2D", new[] { Root + "/Art/Posters" }),
+                guid => AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GUIDToAssetPath(guid)));
+
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
             // 방금 만든 에셋은 다시 불러와야 씬에서 참조가 끊기지 않는다
@@ -128,6 +133,26 @@ namespace RecordedRoom.EditorTools
             RenderSettings.fogDensity = 0.085f;
         }
 
+        // 방별 조명 층, 선명한 그림자, 계단 현상 제거
+        static void SetupPipeline()
+        {
+            var so = new SerializedObject(GraphicsSettings.currentRenderPipeline);
+            so.FindProperty("m_SupportsLightLayers").boolValue = true;
+            so.FindProperty("m_AdditionalLightsShadowmapResolution").intValue = 4096;
+            so.FindProperty("m_MSAA").intValue = 4;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            // 이름이 등록된 조명 층만 동작한다
+            var tags = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+            var layers = tags.FindProperty("m_RenderingLayers");
+            while (layers.arraySize < 12)
+            {
+                layers.InsertArrayElementAtIndex(layers.arraySize);
+                layers.GetArrayElementAtIndex(layers.arraySize - 1).stringValue = "Room " + (layers.arraySize - 1);
+            }
+            tags.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         static void PlaceVolume()
         {
             var profile = NewProfile(VolumePath);
@@ -138,7 +163,7 @@ namespace RecordedRoom.EditorTools
             grain.type.Override(FilmGrainLookup.Medium2);
             grain.intensity.Override(0.4f);
             var color = profile.Add<ColorAdjustments>(true);
-            color.saturation.Override(-25f);
+            color.saturation.Override(-12f);
             color.postExposure.Override(0.55f);
             color.contrast.Override(10f);
             var bloom = profile.Add<Bloom>(true);

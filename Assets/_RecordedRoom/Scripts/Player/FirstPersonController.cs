@@ -63,6 +63,8 @@ namespace RecordedRoom.Player
         float gait;          // 걸음 수. 정수가 될 때마다 발이 땅에 닿는다
         float groundedTimer; // 바닥 판정이 한두 프레임 끊겨도 걸음이 끊기지 않게 한다
         bool walking;
+        Collider lastFloor;
+        string floorSound = "step_hard";
         float bobWeight;
         float stamina = 1f;
         bool exhausted;
@@ -246,11 +248,24 @@ namespace RecordedRoom.Player
             if (Mathf.Floor(gait) > before) FootDown(sprint, crouch);
         }
 
+        // 바닥 재질 이름으로 발소리를 고른다
+        string SurfaceUnderfoot()
+        {
+            if (!Physics.Raycast(transform.position + Vector3.up * 0.3f, Vector3.down, out RaycastHit hit, 0.8f, ~0, QueryTriggerInteraction.Ignore)) return "step_hard";
+            if (hit.collider != lastFloor)
+            {
+                lastFloor = hit.collider;
+                string mat = hit.collider.TryGetComponent(out Renderer r) && r.sharedMaterial ? r.sharedMaterial.name : string.Empty;
+                floorSound = mat.Contains("carpet") ? "step_carpet" : mat.Contains("concrete") || mat.Contains("tiles") ? "step_concrete" : "step_hard";
+            }
+            return floorSound;
+        }
+
         void FootDown(bool sprint, bool crouch)
         {
             float volume = sprint ? 0.5f : crouch ? 0.1f : 0.28f;
             stepSource.pitch = UnityEngine.Random.Range(0.94f, 1.06f);
-            stepSource.PlayOneShot(ProcAudio.NextPlayerStep(), volume * UnityEngine.Random.Range(0.85f, 1f));
+            stepSource.PlayOneShot(ProcAudio.NextPlayerStep(SurfaceUnderfoot()), volume * UnityEngine.Random.Range(0.85f, 1f));
             NoiseBus.Emit(transform.position, sprint ? sprintNoise : crouch ? crouchNoise : walkNoise);
             EchoBus.Emit(EchoSound.PlayerStep, transform.position, volume);
         }

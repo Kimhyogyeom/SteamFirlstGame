@@ -13,6 +13,7 @@ namespace RecordedRoom.Chapter
 
         public void Interact()
         {
+            Audio.Sfx.PlayAt("paper", transform.position, 0.8f);
             if (GameDirector.Instance) GameDirector.Instance.ReadNote(Loc.T(key));
         }
     }

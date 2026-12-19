@@ -3,7 +3,7 @@ using UnityEngine;
 namespace RecordedRoom.Audio
 {
     /// <summary>
-    /// 에셋 없이 시제품을 돌리려고 코드로 만든 임시 효과음. 나중에 실제 녹음 소리로 교체한다.
+    /// 효과음 이름표. 실제 녹음(Sfx)이 있으면 그것을 쓰고, 없을 때만 코드로 만든 소리로 대신한다.
     /// </summary>
     public static class ProcAudio
     {
@@ -11,15 +11,20 @@ namespace RecordedRoom.Audio
 
         static AudioClip footstep, heavyStep, playerStep, breath, whisper, knock, rustle, hiss, heartbeat, sting, click, roomTone, screech, chase, pant, jingle;
 
-        public static AudioClip Footstep { get { if (!footstep) footstep = MakeStep("Footstep", 11, 900f, 70f, 0.7f); return footstep; } }
-        public static AudioClip HeavyStep { get { if (!heavyStep) heavyStep = MakeStep("HeavyStep", 12, 500f, 52f, 1f); return heavyStep; } }
-        public static AudioClip PlayerStep { get { if (!playerStep) playerStep = MakeStep("PlayerStep", 13, 1400f, 90f, 0.6f); return playerStep; } }
+        public static AudioClip Footstep { get { var real = Sfx.Get("monster_step"); if (real) return real; if (!footstep) footstep = MakeStep("Footstep", 11, 900f, 70f, 0.7f); return footstep; } }
+        public static AudioClip HeavyStep { get { var real = Sfx.Get("monster_run"); if (real) return real; if (!heavyStep) heavyStep = MakeStep("HeavyStep", 12, 500f, 52f, 1f); return heavyStep; } }
+        public static AudioClip PlayerStep { get { var real = Sfx.Get("step_hard"); if (real) return real; if (!playerStep) playerStep = MakeStep("PlayerStep", 13, 1400f, 90f, 0.6f); return playerStep; } }
         static AudioClip[] playerSteps;
         static int lastPlayerStep = -1;
 
+        /// <summary>가까이서 이어지는 숨소리 (반복 재생용).</summary>
+        public static AudioClip BreathLoop { get { var real = Sfx.Get("monster_breath_loop"); return real ? real : Breath; } }
+
         /// <summary>조금씩 다른 발소리 중 하나. 같은 소리가 연달아 나오지 않는다.</summary>
-        public static AudioClip NextPlayerStep()
+        public static AudioClip NextPlayerStep(string surface)
         {
+            var real = Sfx.Get(surface);
+            if (real) return real;
             if (playerSteps == null || !playerSteps[0])
             {
                 playerSteps = new AudioClip[5];
@@ -30,19 +35,19 @@ namespace RecordedRoom.Audio
             return playerSteps[lastPlayerStep];
         }
 
-        public static AudioClip Breath { get { if (!breath) breath = MakeBreath(); return breath; } }
-        public static AudioClip Whisper { get { if (!whisper) whisper = MakeWhisper(); return whisper; } }
-        public static AudioClip Knock { get { if (!knock) knock = MakeKnock(); return knock; } }
-        public static AudioClip Rustle { get { if (!rustle) rustle = MakeRustle(); return rustle; } }
-        public static AudioClip Hiss { get { if (!hiss) hiss = MakeHiss(); return hiss; } }
-        public static AudioClip Heartbeat { get { if (!heartbeat) heartbeat = MakeHeartbeat(); return heartbeat; } }
-        public static AudioClip Sting { get { if (!sting) sting = MakeSting(); return sting; } }
-        public static AudioClip Click { get { if (!click) click = MakeClick(); return click; } }
-        public static AudioClip RoomTone { get { if (!roomTone) roomTone = MakeRoomTone(); return roomTone; } }
-        public static AudioClip Screech { get { if (!screech) screech = MakeScreech(); return screech; } }
-        public static AudioClip ChaseLoop { get { if (!chase) chase = MakeChaseLoop(); return chase; } }
-        public static AudioClip Pant { get { if (!pant) pant = MakePant(); return pant; } }
-        public static AudioClip Jingle { get { if (!jingle) jingle = MakeJingle(); return jingle; } }
+        public static AudioClip Breath { get { var real = Sfx.Get("monster_breath"); if (real) return real; if (!breath) breath = MakeBreath(); return breath; } }
+        public static AudioClip Whisper { get { var real = Sfx.Get("humming"); if (real) return real; if (!whisper) whisper = MakeWhisper(); return whisper; } }
+        public static AudioClip Knock { get { var real = Sfx.Get("knock"); if (real) return real; if (!knock) knock = MakeKnock(); return knock; } }
+        public static AudioClip Rustle { get { var real = Sfx.Get("cloth"); if (real) return real; if (!rustle) rustle = MakeRustle(); return rustle; } }
+        public static AudioClip Hiss { get { var real = Sfx.Get("tape_hiss"); if (real) return real; if (!hiss) hiss = MakeHiss(); return hiss; } }
+        public static AudioClip Heartbeat { get { var real = Sfx.Get("heartbeat"); if (real) return real; if (!heartbeat) heartbeat = MakeHeartbeat(); return heartbeat; } }
+        public static AudioClip Sting { get { var real = Sfx.Get("sting"); if (real) return real; if (!sting) sting = MakeSting(); return sting; } }
+        public static AudioClip Click { get { var real = Sfx.Get("switch"); if (real) return real; if (!click) click = MakeClick(); return click; } }
+        public static AudioClip RoomTone { get { var real = Sfx.Get("room_tone"); if (real) return real; if (!roomTone) roomTone = MakeRoomTone(); return roomTone; } }
+        public static AudioClip Screech { get { var real = Sfx.Get("screech"); if (real) return real; if (!screech) screech = MakeScreech(); return screech; } }
+        public static AudioClip ChaseLoop { get { var real = Sfx.Get("chase"); if (real) return real; if (!chase) chase = MakeChaseLoop(); return chase; } }
+        public static AudioClip Pant { get { var real = Sfx.Get("pant"); if (real) return real; if (!pant) pant = MakePant(); return pant; } }
+        public static AudioClip Jingle { get { var real = Sfx.Get("jingle"); if (real) return real; if (!jingle) jingle = MakeJingle(); return jingle; } }
 
         public static AudioClip ForEcho(EchoSound sound)
         {

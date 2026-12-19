@@ -143,6 +143,12 @@ namespace RecordedRoom.Player
             StopPlayback();
         }
 
+        static AudioClip Button(string name)
+        {
+            var clip = Sfx.Get(name);
+            return clip ? clip : ProcAudio.Click;
+        }
+
         void StartRecording()
         {
             StopPlayback();
@@ -150,7 +156,7 @@ namespace RecordedRoom.Player
             tapeLength = 0f;
             mode = Mode.Recording;
             modeStart = Time.time;
-            ui.PlayOneShot(ProcAudio.Click, 0.6f);
+            ui.PlayOneShot(Button("rec_on"), 0.7f);
         }
 
         void StopRecording()
@@ -158,7 +164,7 @@ namespace RecordedRoom.Player
             if (mode != Mode.Recording) return;
             tapeLength = Elapsed;
             mode = Mode.Idle;
-            ui.PlayOneShot(ProcAudio.Click, 0.6f);
+            ui.PlayOneShot(Button("rec_off"), 0.7f);
         }
 
         void StartPlayback()
@@ -171,7 +177,7 @@ namespace RecordedRoom.Player
             noiseTimer = 0f;
             visualizer.ResetTrail();
             hiss.Play();
-            ui.PlayOneShot(ProcAudio.Click, 0.6f);
+            ui.PlayOneShot(Button("rec_on"), 0.7f);
         }
 
         void StopPlayback()
@@ -180,7 +186,7 @@ namespace RecordedRoom.Player
             mode = Mode.Idle;
             hiss.Stop();
             foreach (var v in voices) v.Stop();
-            ui.PlayOneShot(ProcAudio.Click, 0.6f);
+            ui.PlayOneShot(Button("rec_off"), 0.7f);
         }
 
         void TickPlayback()

@@ -64,6 +64,7 @@ namespace RecordedRoom.Gameplay
 
         void MakeDoorSound()
         {
+            Audio.Sfx.PlayAt("closet", transform.position + Vector3.up, 0.8f);
             NoiseBus.Emit(transform.position, doorNoiseRadius);
             EchoBus.Emit(EchoSound.Rustle, transform.position, 0.7f);
         }

@@ -251,6 +251,9 @@ namespace RecordedRoom.World
         protected virtual bool WantsWindow(Space s) => true;
         protected virtual void OnGenerated() { }
         protected virtual bool StartsLocked(Space s) => false;
+
+        /// <summary>문이 없는 벽 한 구간이 만들어질 때. inward는 방 안쪽 방향.</summary>
+        protected virtual void DecorateWall(Space s, Transform parent, bool alongX, float plane, float from, float to, float inward) { }
         protected virtual Vector3 PlayerSpawn => new Vector3(corridorWidth * 0.5f, 0.05f, 0.9f);
         protected virtual float PlayerSpawnYaw => 0f;
 
@@ -400,6 +403,7 @@ namespace RecordedRoom.World
                 _ => s.X1 - t * 0.5f,
             };
 
+            float inward = side == Side.South || side == Side.West ? 1f : -1f;
             var gaps = new List<Vector2>();
             foreach (var door in s.Doors)
                 if (door.Side == side) gaps.Add(new Vector2(door.Along - door.Width * 0.5f, door.Along + door.Width * 0.5f));
@@ -408,12 +412,20 @@ namespace RecordedRoom.World
             float cur = a0;
             foreach (var g in gaps)
             {
-                if (g.x > cur) WallPiece(parent, alongX, plane, cur, g.x, 0f, wallHeight, mat, true);
+                if (g.x > cur)
+                {
+                    WallPiece(parent, alongX, plane, cur, g.x, 0f, wallHeight, mat, true);
+                    DecorateWall(s, parent, alongX, plane, cur, g.x, inward);
+                }
                 WallPiece(parent, alongX, plane, g.x, g.y, doorHeight, wallHeight, mat, false);
                 DoorFrame(parent, alongX, plane, g.x, g.y);
                 cur = g.y;
             }
-            if (a1 > cur) WallPiece(parent, alongX, plane, cur, a1, 0f, wallHeight, mat, true);
+            if (a1 > cur)
+            {
+                WallPiece(parent, alongX, plane, cur, a1, 0f, wallHeight, mat, true);
+                DecorateWall(s, parent, alongX, plane, cur, a1, inward);
+            }
         }
 
         protected void WallPiece(Transform parent, bool alongX, float plane, float from, float to, float y0, float y1, Material mat, bool baseboard)
@@ -748,7 +760,7 @@ namespace RecordedRoom.World
                 HangingBulb(corridor.Root, new Vector3(corridorWidth * 0.5f, 0f, z), true, 0.45f, rng.NextDouble() < 0.5);
         }
 
-        protected Light HangingBulb(Transform parent, Vector3 floorPos, bool on, float intensity, bool flicker)
+        protected virtual Light HangingBulb(Transform parent, Vector3 floorPos, bool on, float intensity, bool flicker)
         {
             var socket = CreateItem("pull_chain_light_socket", parent, out Bounds sb);
             float socketBottom = wallHeight;

@@ -11,7 +11,7 @@ namespace RecordedRoom.Chapter
     /// </summary>
     public class VoiceSource : MonoBehaviour
     {
-        [SerializeField] float interval = 5f;
+        [SerializeField] float interval = 10f;
         [SerializeField] float captionRange = 9f;
 
         AudioSource source;
@@ -26,6 +26,8 @@ namespace RecordedRoom.Chapter
             source.rolloffMode = AudioRolloffMode.Linear;
             source.maxDistance = 14f;
             source.playOnAwake = false;
+            gameObject.AddComponent<AudioLowPassFilter>();
+            gameObject.AddComponent<Occlusion>();
         }
 
         void Start()

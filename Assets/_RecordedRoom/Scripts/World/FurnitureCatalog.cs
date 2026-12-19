@@ -38,6 +38,7 @@ namespace RecordedRoom.World
         public Material appliance;
         public Material glass;
         public Material paper;
+        public Texture2D[] posters;
 
         Dictionary<string, GameObject> lookup;
 

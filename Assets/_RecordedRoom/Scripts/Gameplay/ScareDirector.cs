@@ -73,7 +73,7 @@ namespace RecordedRoom.Gameplay
             lastJolt = Time.time;
             fovKick = fovKickDegrees * strength;
             hud.Flash(0.35f * strength);
-            audioSource.PlayOneShot(ProcAudio.Sting, Mathf.Lerp(0.4f, 1f, strength));
+            audioSource.PlayOneShot(ProcAudio.Sting, Mathf.Lerp(0.3f, 0.75f, strength));
         }
 
         /// <summary>주변 불을 잠깐 끈다 (그것이 쫓아오기 시작할 때).</summary>

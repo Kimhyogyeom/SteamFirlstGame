@@ -75,8 +75,8 @@ namespace RecordedRoom.Chapter
         {
             // 빈 로비에서 텔레비전이 저절로 켜져 시선을 로비로 돌린다
             yield return new WaitForSeconds(2f);
-            television.enabled = true;
-            AudioSource.PlayClipAtPoint(ProcAudio.Jingle, television.transform.position, 1f);
+            TurnOnTelevision();
+            Sfx.PlayAt("jingle", television.transform.position, 1f, 22f);
             CaptionBus.Show("cap.tvOn", television.transform.position, CaptionStyle.Live);
 
             while (Sees(standee.transform.position)) yield return null;
@@ -94,6 +94,17 @@ namespace RecordedRoom.Chapter
                 yield return new WaitForSeconds(0.25f);
             }
             standee.SetVisible(false);
+        }
+
+        void TurnOnTelevision()
+        {
+            if (television.enabled) return;
+            television.enabled = true;
+            var src = Sfx.Source3D(television.gameObject, 9f);
+            src.clip = Sfx.Get("tv_static");
+            src.loop = true;
+            src.volume = 0.45f;
+            src.Play();
         }
 
         // ---------- 3: 분장실 인형탈 ----------
@@ -125,7 +136,7 @@ namespace RecordedRoom.Chapter
         {
             standee.SetVisible(false);
             costume.SetVisible(false);
-            television.enabled = true;
+            TurnOnTelevision();
             if (fromCheckpoint) return;
             performer.SetVisible(true);
             mungi.Dormant = true; // 무대에 서 있는 동안은 쫓아오지 않는다 (숨 돌릴 틈)

@@ -50,6 +50,8 @@ namespace RecordedRoom.Gameplay
         [SerializeField] float huntStepInterval = 0.34f;
         [SerializeField] Vector2 breathInterval = new Vector2(3f, 5f);
         [SerializeField] Vector2 whisperInterval = new Vector2(9f, 18f);
+        [Tooltip("늘 보이는 괴물의 발소리·콧노래가 실제로 들리는 거리")]
+        [SerializeField] float liveSoundRange = 17f;
         [Tooltip("실시간으로 숨소리가 들리기 시작하는 거리")]
         [SerializeField] float nearBreathRange = 3.5f;
 
@@ -57,6 +59,8 @@ namespace RecordedRoom.Gameplay
         FirstPersonController player;
         WanderPoint[] points;
         AudioSource nearBreath;
+        AudioSource voice;
+        float liveCaptionTimer;
         State state;
         float stateTimer;
         Vector3 lastHeard;
@@ -75,6 +79,16 @@ namespace RecordedRoom.Gameplay
 
         public bool IsHunting => state == State.Hunt && !frozen;
 
+        void PlayLive(EchoSound sound, float dist, float volume)
+        {
+            if (!alwaysVisible || Dormant) return;
+            voice.PlayOneShot(ProcAudio.ForEcho(sound), volume);
+            bool isStep = sound == EchoSound.Footstep || sound == EchoSound.HeavyStep;
+            if (dist > liveSoundRange * 0.75f || (isStep && Time.time < liveCaptionTimer)) return;
+            if (isStep) liveCaptionTimer = Time.time + 4f;
+            CaptionBus.Show(CaptionBus.KeyFor(sound), transform.position, CaptionStyle.Live);
+        }
+
         /// <summary>튜토리얼 중: 돌아다니며 기척은 내지만 소리에 반응하거나 공격하지 않는다.</summary>
         public bool Dormant { get; set; }
         public float DistanceToPlayer { get; private set; } = float.MaxValue;
@@ -84,7 +98,7 @@ namespace RecordedRoom.Gameplay
         {
             agent = GetComponent<NavMeshAgent>();
             nearBreath = gameObject.AddComponent<AudioSource>();
-            nearBreath.clip = ProcAudio.Breath;
+            nearBreath.clip = ProcAudio.BreathLoop;
             nearBreath.loop = true;
             nearBreath.playOnAwake = false;
             nearBreath.spatialBlend = 1f;
@@ -92,6 +106,11 @@ namespace RecordedRoom.Gameplay
             nearBreath.minDistance = 0.5f;
             nearBreath.maxDistance = nearBreathRange;
             nearBreath.volume = 0f;
+
+            // 몸에서 나는 소리는 벽에 막히면 먹먹해진다
+            voice = Sfx.Source3D(gameObject, liveSoundRange, 1.5f);
+            gameObject.AddComponent<AudioLowPassFilter>();
+            gameObject.AddComponent<Occlusion>();
         }
 
         void OnEnable() => NoiseBus.Emitted += OnNoise;
@@ -222,7 +241,7 @@ namespace RecordedRoom.Gameplay
                     break;
             }
             if (!startedHunt) return;
-            AudioSource.PlayClipAtPoint(ProcAudio.Screech, transform.position + Vector3.up * 1.8f, 1f);
+            Sfx.PlayAt("screech", transform.position + Vector3.up * 1.6f, 1f, 35f);
             if (GameDirector.Instance) GameDirector.Instance.OnHuntStarted(this);
         }
 
@@ -246,6 +265,7 @@ namespace RecordedRoom.Gameplay
                 {
                     stepTimer = hunting ? huntStepInterval : wanderStepInterval;
                     EchoBus.Emit(hunting ? EchoSound.HeavyStep : EchoSound.Footstep, transform.position, 1f);
+                    PlayLive(hunting ? EchoSound.HeavyStep : EchoSound.Footstep, dist, hunting ? 1f : 0.7f);
                 }
             }
 
@@ -262,6 +282,7 @@ namespace RecordedRoom.Gameplay
                 whisperTimer = Rand(whisperInterval);
                 var sound = state == State.Idle && Random.value < 0.4f ? EchoSound.Knock : EchoSound.Whisper;
                 EchoBus.Emit(sound, transform.position + Vector3.up * 1.5f, 1f);
+                PlayLive(sound, dist, 0.8f);
             }
 
             float target = hunting ? 0.7f : Mathf.InverseLerp(nearBreathRange, 1.2f, dist) * 0.45f;

@@ -21,7 +21,9 @@ namespace RecordedRoom
         [Header("소리")]
         [SerializeField] float roomToneVolume = 0.22f;
         [SerializeField] float heartbeatMaxVolume = 0.8f;
-        [SerializeField] float chaseMusicVolume = 0.55f;
+        [SerializeField] float chaseMusicVolume = 0.5f;
+        [Tooltip("여러 소리가 겹칠 때 깨지지 않도록 남겨 두는 여유")]
+        [SerializeField] float masterVolume = 0.75f;
 
         [Header("연출")]
         [SerializeField] float introSeconds = 4.5f;
@@ -111,10 +113,12 @@ namespace RecordedRoom
             foreach (var p in presences) p.ApplyNight(night);
 
             MakeSource(ProcAudio.RoomTone, true, roomToneVolume).Play();
+            AudioListener.volume = masterVolume;
             heartbeat = MakeSource(ProcAudio.Heartbeat, true, 0f);
             heartbeat.Play();
             chaseMusic = MakeSource(ProcAudio.ChaseLoop, true, 0f);
             chaseMusic.Play();
+            gameObject.AddComponent<DistantNoises>();
 
             LockCursor(true);
             UpdateObjective();

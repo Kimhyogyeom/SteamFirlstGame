@@ -31,7 +31,12 @@
 - 3D 에셋: Poly Haven(CC0). `python -I Tools/fetch_polyhaven.py`로 받고 메뉴 `RecordedRoom/Setup Poly Haven Assets`로 재질 연결. FBX 루트 회전·크기를 덮어쓰지 말 것(빈 부모로 감싸서 배치). 모델 앞쪽은 +Z.
 - UI 문구는 `Loc.cs` 번역표(영어 기본, 한국어). 새 문구는 키로 추가한다. 소리는 항상 자막(CaptionBus)과 화면 흔적(EchoVisualizer)으로도 보여준다 (스피커 없이도 플레이 가능해야 함).
 - 문틀·문·조리대 질감은 `ProceduralTextures`가 코드로 그린 PNG(메뉴 `RecordedRoom/Regenerate Textures`).
-- 효과음은 지금 `ProcAudio`가 코드로 만든 임시 소리. 출시 전 실제 녹음으로 교체.
+- 효과음은 `Audio/Sfx`가 `Audio/Resources/Sfx/이름/`에서 꺼낸다. 원본은 OpenGameArt CC0(출처 `Audio/CREDITS.md`), `Tools/build_sfx.py`로 겹쳐 만든다. `ProcAudio`는 이름표(없을 때만 합성음).
+
+## 화면·빛
+- 방마다 조명 층(rendering layer)을 나눠 빛이 벽을 뚫지 않는다(`Chapter1Builder.SeparateRoomLighting`). 층 이름은 TagManager에 등록돼야 동작한다.
+- 포스터·아이 그림은 `Tools/make_posters.py`로 그린다.
+- 사용자는 소리를 잘 못 듣는 환경, Claude도 못 듣는다. 소리는 음량·깨짐을 숫자로 재고, 들어봐야 아는 것은 그렇게 말한다.
 
 ## 품질 기준 (판매용 게임이 목표)
 - 길찾기 agentHeight는 1.8 유지 (2.0이면 2.1m 문이 전부 막혀 그것이 방을 못 나온다). 집을 만들 때 "그것이 갈 수 없는 방" 경고가 뜨면 반드시 고친다.

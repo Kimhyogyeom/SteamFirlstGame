@@ -99,7 +99,7 @@ namespace RecordedRoom
             ["cap.footstep"] = ("[slow footsteps]", "[느린 발소리]"),
             ["cap.heavystep"] = ("[heavy footsteps, running]", "[무거운 발소리, 달려온다]"),
             ["cap.breath"] = ("[breathing]", "[숨소리]"),
-            ["cap.whisper"] = ("[whispering]", "[속삭임]"),
+            ["cap.whisper"] = ("[humming a children's song]", "[동요를 흥얼거리는 소리]"),
             ["cap.knock"] = ("[knocking]", "[노크 소리]"),
             ["cap.rustle"] = ("[rustling]", "[부스럭거림]"),
             ["cap.playerstep"] = ("[your footsteps]", "[내 발소리]"),

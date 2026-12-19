@@ -44,7 +44,9 @@ namespace RecordedRoom.Chapter
 
         public void Interact()
         {
-            if (!Unlocked) CaptionBus.Show(Powered ? "cap.lockBeep" : "cap.lockDead", transform.position, CaptionStyle.Live);
+            if (Unlocked) return;
+            Sfx.PlayAt(Powered ? "lock_deny" : "switch", transform.position, 0.7f);
+            CaptionBus.Show(Powered ? "cap.lockBeep" : "cap.lockDead", transform.position, CaptionStyle.Live);
         }
 
         public void SetPowered()
@@ -67,7 +69,7 @@ namespace RecordedRoom.Chapter
             if (door) door.SetActive(false);
             SetLed(new Color(0.2f, 1f, 0.3f));
             if (silent) return;
-            AudioSource.PlayClipAtPoint(ProcAudio.Click, transform.position, 1f);
+            Sfx.PlayAt("lock_open", transform.position);
             CaptionBus.Show("cap.unlocked", transform.position, CaptionStyle.Live);
             if (ChapterObjectives.Instance) ChapterObjectives.Instance.OnDoorUnlocked();
         }
