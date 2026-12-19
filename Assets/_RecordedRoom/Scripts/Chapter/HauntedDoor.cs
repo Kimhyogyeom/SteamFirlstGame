@@ -42,6 +42,9 @@ namespace RecordedRoom.Chapter
         public bool IsOpen => angle > 50f;
         public Vector3 Center => transform.position + Vector3.up * 1.1f;
 
+        /// <summary>플레이어가 손으로 연 순간.</summary>
+        public static event System.Action<HauntedDoor> OpenedByHand;
+
         public static HauntedDoor Find(string id) => all.Find(d => d.Id == id);
 
         void OnEnable() => all.Add(this);
@@ -89,6 +92,7 @@ namespace RecordedRoom.Chapter
             Move(opening ? openAngle : 0f, HandSpeed);
             Sfx.PlayAt("closet", Center, 0.6f, 12f);
             NoiseBus.Emit(Center, 3f);
+            if (opening) OpenedByHand?.Invoke(this);
         }
 
         /// <summary>쾅 닫힌다.</summary>

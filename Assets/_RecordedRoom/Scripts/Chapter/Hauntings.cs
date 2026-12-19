@@ -5,6 +5,7 @@ using RecordedRoom.Audio;
 using RecordedRoom.Gameplay;
 using RecordedRoom.Player;
 using UnityEngine;
+using UnityEngine.AI;
 using Random = UnityEngine.Random;
 
 namespace RecordedRoom.Chapter
@@ -15,9 +16,14 @@ namespace RecordedRoom.Chapter
     /// </summary>
     public class Hauntings : MonoBehaviour
     {
-        [SerializeField] Vector2 interval = new Vector2(13f, 26f);
+        [SerializeField] Vector2 interval = new Vector2(11f, 22f);
         [Tooltip("쫓기거나 큰 사건이 끝난 뒤 쉬는 시간 (초)")]
         [SerializeField] float restSeconds = 6f;
+
+        [Tooltip("얼굴이 코앞까지 오는 큰 놀람 사이의 최소 간격 (초)")]
+        [SerializeField] float bigScareGap = 70f;
+        [Tooltip("첫 번째 이후, 문을 열었을 때 바로 뒤에 서 있을 확률")]
+        [SerializeField] float ambushChance = 0.3f;
 
         readonly List<Transform> loose = new List<Transform>();
         Func<bool>[] events;
@@ -28,14 +34,20 @@ namespace RecordedRoom.Chapter
         Flashlight torch;
         Collider playerBody;
         Transform cam;
-        float next;
+        Transform doll;
+        float next, nextBig;
+        bool ambushed, figureBusy;
         int last = -1;
 
-        public void Init(PresenceBody figure, List<Transform> looseProps)
+        public void Init(PresenceBody figure, List<Transform> looseProps, Transform dollToHang)
         {
             peeker = figure;
             loose.AddRange(looseProps);
+            doll = dollToHang;
         }
+
+        void OnEnable() => HauntedDoor.OpenedByHand += OnDoorOpened;
+        void OnDisable() => HauntedDoor.OpenedByHand -= OnDoorOpened;
 
         void Start()
         {
@@ -46,7 +58,7 @@ namespace RecordedRoom.Chapter
             cam = Camera.main.transform;
             lamps = FindObjectsByType<FlickerLight>(FindObjectsSortMode.None);
             peeker.SetVisible(false);
-            events = new Func<bool>[] { SlamBehind, OpenAhead, RattleNearby, LightsGoOut, Peek, Throw, StepsBehind };
+            events = new Func<bool>[] { SlamBehind, OpenAhead, RattleNearby, LightsGoOut, Peek, Throw, StepsBehind, DashAcross, DollDrops, FaceInTheDark };
         }
 
         void Update()
@@ -131,13 +143,17 @@ namespace RecordedRoom.Chapter
             return true;
         }
 
-        static IEnumerator Steps(Vector3 from)
+        // 가끔은 정말로 서 있다. 돌아보면 드러난다
+        IEnumerator Steps(Vector3 from)
         {
             for (int i = 0; i < 4; i++)
             {
                 Sfx.PlayAt("monster_step", from, 0.7f + i * 0.1f, 12f);
                 yield return new WaitForSeconds(0.45f);
             }
+            if (!BigScareReady || Random.value < 0.4f) yield break;
+            nextBig = Time.time + bigScareGap;
+            GameDirector.Instance.Scares.ScheduleBehind(0f);
         }
 
         // ---------- 불 ----------
@@ -171,7 +187,7 @@ namespace RecordedRoom.Chapter
 
         bool Peek()
         {
-            if (objectives.MonsterAwake) return false; // 진짜가 돌아다니면 둘로 보인다
+            if (figureBusy || objectives.MonsterAwake) return false; // 진짜가 돌아다니면 둘로 보인다
             var d = PickDoor(x => x.IsOpen && SeesDoor(x), 5f, 15f);
             if (!d) return false;
             // 플레이어에게서 먼 쪽 문설주 뒤에서 몸을 반쯤 내민다
@@ -185,6 +201,7 @@ namespace RecordedRoom.Chapter
 
         IEnumerator PeekRoutine(Vector3 spot, Vector3 retreat)
         {
+            figureBusy = true;
             spot.y = 0f;
             var t = peeker.Mover;
             Vector3 to = player.transform.position - spot;
@@ -204,6 +221,201 @@ namespace RecordedRoom.Chapter
                 yield return null;
             }
             peeker.SetVisible(false);
+            figureBusy = false;
+        }
+
+        // ---------- 코앞의 얼굴 ----------
+
+        bool BigScareReady => objectives.Introduced && !figureBusy && Time.time >= nextBig;
+
+        // 문을 열었더니 바로 뒤에 서 있다. 첫 번째는 반드시, 그 뒤로는 가끔
+        void OnDoorOpened(HauntedDoor door)
+        {
+            var director = GameDirector.Instance;
+            if (!BigScareReady || objectives.Quiet || objectives.ExitUnlocked || !director.IsPlaying || director.AnyHunting) return;
+            if (ambushed && Random.value > ambushChance) return;
+            Vector3 away = door.Inward * (Vector3.Dot(player.transform.position - door.transform.position, door.Inward) > 0f ? -1f : 1f);
+            if (!Floor(door.transform.position + away * 1.2f, out Vector3 spot)) return;
+            ambushed = true;
+            StartCoroutine(Ambush(door, spot));
+        }
+
+        IEnumerator Ambush(HauntedDoor door, Vector3 spot)
+        {
+            ClaimFigure();
+            door.Burst();
+            while (!door.IsOpen && !door.IsClosed) yield return null; // 문짝이 비켜난 뒤에 드러난다
+            yield return Lunge(spot);
+        }
+
+        // 손전등이 꺼졌다 켜지면 앞에 서 있다
+        bool FaceInTheDark()
+        {
+            if (!BigScareReady) return false;
+            Vector3 forward = FlatForward();
+            if (Physics.SphereCast(cam.position, 0.3f, forward, out _, 3.2f, ~0, QueryTriggerInteraction.Ignore)) return false;
+            if (!Floor(player.transform.position + forward * 2.6f, out _)) return false;
+            StartCoroutine(FaceInTheDarkRoutine());
+            return true;
+        }
+
+        IEnumerator FaceInTheDarkRoutine()
+        {
+            ClaimFigure();
+            Dark(0.12f);
+            yield return new WaitForSeconds(0.5f);
+            Dark(1.7f);
+            yield return new WaitForSeconds(1.5f);
+            // 어둠 속에서 움직였어도 지금 보는 쪽에 세운다
+            Vector3 forward = FlatForward();
+            if (Floor(player.transform.position + forward * 2.4f, out Vector3 spot)
+                && !Physics.Linecast(cam.position, spot + Vector3.up * 1.5f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                Place(spot);
+                peeker.SetVisible(true);
+                yield return new WaitForSeconds(0.55f);
+                yield return Lunge(spot);
+            }
+            else figureBusy = false;
+        }
+
+        // 비명과 함께 얼굴 앞까지 달려들었다가 어둠 속으로 사라진다 (죽이지 않는다)
+        IEnumerator Lunge(Vector3 spot)
+        {
+            var scares = GameDirector.Instance.Scares;
+            var body = peeker.Mover;
+            Place(spot);
+            peeker.SetVisible(true);
+            Sfx.PlayAt("screech", spot + Vector3.up * 1.5f, 1f, 25f);
+            scares.Jolt(1f, true);
+            bool lit = false;
+            for (float t = 0f; t < 0.65f; t += Time.deltaTime)
+            {
+                Vector3 me = player.transform.position;
+                Vector3 off = body.position - me;
+                off.y = 0f;
+                Vector3 goal = me + (off.sqrMagnitude > 0.01f ? off.normalized : FlatForward()) * 0.8f;
+                goal.y = spot.y;
+                Place(Vector3.MoveTowards(body.position, goal, 7f * Time.deltaTime));
+                peeker.Animate(0.4f);
+                if (!lit && off.magnitude < 1.1f)
+                {
+                    lit = true;
+                    scares.LightFace(goal + Vector3.up * 1.6f, 0.65f - t);
+                }
+                yield return null;
+            }
+            peeker.SetVisible(false);
+            Dark(1f);
+            figureBusy = false;
+        }
+
+        // ---------- 복도를 가로질러 달린다 ----------
+
+        bool DashAcross()
+        {
+            if (figureBusy || !objectives.Introduced) return false;
+            var from = HauntedDoor.Find("dressing");
+            var to = HauntedDoor.Find("studio-a");
+            Vector3 me = player.transform.position;
+            float far = Mathf.Abs(me.z - from.transform.position.z);
+            if (from.Locked || to.Locked || me.x < from.transform.position.x || me.x > to.transform.position.x || far < 4.5f || far > 15f) return false;
+            if (!Sees(cam, (from.Center + to.Center) * 0.5f)) return false;
+            StartCoroutine(Dash(from, to));
+            return true;
+        }
+
+        IEnumerator Dash(HauntedDoor from, HauntedDoor to)
+        {
+            figureBusy = true;
+            from.Burst();
+            to.Burst();
+            yield return new WaitForSeconds(0.25f);
+            var body = peeker.Mover;
+            Vector3 a = from.transform.position + Vector3.left * 1.2f, b = to.transform.position + Vector3.right * 1.6f;
+            a.y = b.y = 0f;
+            body.SetPositionAndRotation(a, Quaternion.LookRotation(b - a));
+            peeker.SetVisible(true);
+            Sfx.PlayAt("monster_run", from.Center, 1f, 30f);
+            GameDirector.Instance.Scares.Jolt(0.6f, true);
+            while ((body.position - b).sqrMagnitude > 0.01f)
+            {
+                body.position = Vector3.MoveTowards(body.position, b, 5.5f * Time.deltaTime);
+                peeker.Animate(1f);
+                yield return null;
+            }
+            peeker.SetVisible(false);
+            to.Slam();
+            figureBusy = false;
+        }
+
+        // ---------- 천장에서 인형이 떨어진다 ----------
+
+        bool DollDrops()
+        {
+            if (!doll) return false;
+            Vector3 forward = FlatForward();
+            if (Physics.SphereCast(cam.position, 0.25f, forward, out _, 1.7f, ~0, QueryTriggerInteraction.Ignore)) return false;
+            Vector3 spot = cam.position + forward * 1.25f;
+            if (!Physics.Raycast(spot, Vector3.up, out RaycastHit ceiling, 4f, ~0, QueryTriggerInteraction.Ignore)) return false;
+            StartCoroutine(HangDoll(ceiling.point, spot.y));
+            return true;
+        }
+
+        // 거꾸로 매달린 채 눈높이에서 흔들리다가, 보지 않는 사이에 없어진다
+        IEnumerator HangDoll(Vector3 ceiling, float eyeHeight)
+        {
+            const float size = 0.6f;
+            uint lightMask = peeker.GetComponentInChildren<Renderer>(true).renderingLayerMask; // 손에 든 것을 비추는 불은 받지 않게 뭉이와 같은 층
+            var source = doll;
+            doll = null; // 한 판에 한 번만
+            var pivot = new GameObject("HangingDoll").transform;
+            Vector3 toMe = player.transform.position - ceiling;
+            toMe.y = 0f;
+            Quaternion facing = Quaternion.LookRotation(toMe);
+            pivot.SetPositionAndRotation(ceiling, facing);
+
+            var body = Instantiate(source, pivot);
+            body.localRotation = Quaternion.Euler(0f, 0f, 180f);
+            var renderers = body.GetComponentsInChildren<Renderer>();
+            float height = 0.1f;
+            foreach (var r in renderers)
+            {
+                height = Mathf.Max(height, r.bounds.size.y);
+                r.renderingLayerMask = lightMask;
+            }
+            body.localScale *= size / height;
+            foreach (var c in body.GetComponentsInChildren<Collider>()) c.enabled = false;
+
+            var cord = GameObject.CreatePrimitive(PrimitiveType.Cylinder).transform;
+            cord.GetComponent<Collider>().enabled = false;
+            cord.GetComponent<Renderer>().sharedMaterial = renderers[0].sharedMaterial;
+            cord.SetParent(pivot, false);
+
+            Flashlight.Subjects.Add(body);
+            float length = Mathf.Max(0.05f, ceiling.y - eyeHeight - size * 0.55f);
+            bool landed = false;
+            float start = Time.time;
+            while (Time.time - start < 40f)
+            {
+                float t = Time.time - start;
+                float fall = Mathf.Min(length, 6f * t * t);
+                if (!landed && fall >= length)
+                {
+                    landed = true;
+                    Sfx.PlayAt("distant", pivot.position, 1f, 18f);
+                    GameDirector.Instance.Scares.Jolt(0.9f, true);
+                }
+                body.localPosition = Vector3.down * fall;
+                cord.localPosition = Vector3.down * (fall * 0.5f);
+                cord.localScale = new Vector3(0.012f, fall * 0.5f, 0.012f);
+                float swing = landed ? Mathf.Sin(t * 5f) * 16f * Mathf.Exp(-t * 0.35f) : 0f;
+                pivot.rotation = facing * Quaternion.Euler(swing * 0.3f, 0f, swing);
+                if (t > 3f && Vector3.Angle(cam.forward, body.position - cam.position) > 70f) break;
+                yield return null;
+            }
+            Flashlight.Subjects.Remove(body);
+            Destroy(pivot.gameObject);
         }
 
         // ---------- 물건이 날아간다 ----------
@@ -230,6 +442,39 @@ namespace RecordedRoom.Chapter
         }
 
         // ---------- 도우미 ----------
+
+        void ClaimFigure()
+        {
+            figureBusy = true;
+            nextBig = Time.time + bigScareGap;
+        }
+
+        void Dark(float seconds)
+        {
+            GameDirector.Instance.Scares.KillLightsNear(player.transform.position, 60f, seconds);
+            torch.Cut(seconds);
+        }
+
+        Vector3 FlatForward()
+        {
+            Vector3 f = cam.forward;
+            f.y = 0f;
+            return f.sqrMagnitude > 0.001f ? f.normalized : player.transform.forward;
+        }
+
+        void Place(Vector3 spot)
+        {
+            Vector3 to = player.transform.position - spot;
+            to.y = 0f;
+            peeker.Mover.SetPositionAndRotation(spot, to.sqrMagnitude > 0.001f ? Quaternion.LookRotation(to) : peeker.Mover.rotation);
+        }
+
+        static bool Floor(Vector3 point, out Vector3 spot)
+        {
+            bool found = NavMesh.SamplePosition(new Vector3(point.x, 0.05f, point.z), out NavMeshHit hit, 0.5f, NavMesh.AllAreas);
+            spot = new Vector3(hit.position.x, 0f, hit.position.z);
+            return found;
+        }
 
         // 문설주와 문짝에 가리지 않도록 문간에서 내 쪽으로 살짝 나온 점을 본다
         bool SeesDoor(HauntedDoor d) => Sees(cam, d.Center + d.Inward * (Vector3.Dot(player.transform.position - d.transform.position, d.Inward) > 0f ? 0.35f : -0.35f));

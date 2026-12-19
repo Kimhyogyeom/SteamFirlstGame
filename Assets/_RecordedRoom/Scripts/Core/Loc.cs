@@ -150,8 +150,8 @@ namespace RecordedRoom
             ["obj.FindRecorder"] = ("There's a light on in the security office.", "경비실에 불이 켜져 있다."),
             ["obj.FindFuses"] = ("The fuses are gone. Dressing room, sound room, prop storage.   {0} / {1}", "퓨즈가 없다. 분장실, 음향실, 소품 창고.   {0} / {1}"),
             ["obj.InsertFuses"] = ("Back to the fuse box in the hallway.", "복도 두꺼비집으로 돌아가자."),
-            ["obj.RecordPassword"] = ("The control room opens to a voice. The sound room speaker keeps singing it.", "조정실은 목소리로 열린다. 음향실 스피커가 그 노래를 계속 부른다."),
-            ["obj.PlayPassword"] = ("Play it to the control room door.", "조정실 문에 들려주자."),
+            ["obj.RecordPassword"] = ("The control room opens to a song. Stand by the sound room speaker and record it.   [R]", "조정실은 노래로 열린다. 음향실 스피커 앞에서 녹음하자.   [R]"),
+            ["obj.PlayPassword"] = ("Play the tape at the control room door, end of the hallway.   [Q]", "복도 끝 조정실 문 앞에서 들려주자.   [Q]"),
             ["obj.TakeTape"] = ("The tape.", "테이프."),
             ["obj.Escape"] = ("RUN", "도망쳐"),
 

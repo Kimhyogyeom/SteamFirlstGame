@@ -34,11 +34,13 @@ namespace RecordedRoom.Chapter
         public event Action ChaseStarted;
         /// <summary>큰 사건이 벌어지는 중. 목표 안내와 작은 이상 현상을 멈춘다.</summary>
         public bool Quiet { get; set; }
+        /// <summary>첫 추격까지 겪었다. 이때부터 코앞에 나타나는 놀람이 시작된다.</summary>
+        public bool Introduced { get; set; }
         public bool HasRecorder => recorder && recorder.Owned;
         public bool MonsterAwake { get; private set; }
 
         [Tooltip("이만큼 진전이 없으면 다음 목표 쪽에서 소리가 나게 해 방향을 알려준다 (초)")]
-        [SerializeField] float lostSeconds = 60f;
+        [SerializeField] float lostSeconds = 45f;
         [SerializeField] float hintInterval = 20f;
         float nextHint;
 

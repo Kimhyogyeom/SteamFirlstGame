@@ -82,7 +82,7 @@ namespace RecordedRoom.Gameplay
         public void LightFace(Vector3 face, float seconds)
         {
             var go = new GameObject("FaceLight");
-            go.transform.position = Vector3.Lerp(face, cam.transform.position, 0.6f) + Vector3.down * 0.35f;
+            go.transform.position = Vector3.Lerp(face, cam.transform.position, 0.7f) + Vector3.down * 0.2f;
             var l = go.AddComponent<Light>();
             l.type = LightType.Point;
             l.color = new Color(1f, 0.82f, 0.68f);
@@ -165,6 +165,8 @@ namespace RecordedRoom.Gameplay
                     if (Vector3.Angle(cam.transform.forward, toIt) < 22f)
                     {
                         Jolt(1f, true);
+                        LightFace(nav.position + Vector3.up * 1.6f, 0.35f);
+                        Sfx.PlayAt("screech", nav.position + Vector3.up * 1.5f, 0.9f, 20f);
                         CaptionBus.Show("cap.somethingThere", nav.position, CaptionStyle.Live);
                         yield return new WaitForSeconds(0.35f);
                         break;

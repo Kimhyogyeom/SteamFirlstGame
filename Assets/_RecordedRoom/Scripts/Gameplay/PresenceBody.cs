@@ -1,3 +1,4 @@
+using RecordedRoom.Player;
 using UnityEngine;
 
 namespace RecordedRoom.Gameplay
@@ -34,7 +35,10 @@ namespace RecordedRoom.Gameplay
             if (value == visible) return;
             visible = value;
             foreach (var r in renderers) r.enabled = value;
+            if (value) Flashlight.Subjects.Add(head); else Flashlight.Subjects.Remove(head);
         }
+
+        void OnDestroy() => Flashlight.Subjects.Remove(head);
 
         /// <summary>speed01: 0 서 있음 ~ 1 전력으로 달림.</summary>
         public void Animate(float speed01)

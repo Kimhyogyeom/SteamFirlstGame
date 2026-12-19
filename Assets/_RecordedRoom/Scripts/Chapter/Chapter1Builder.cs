@@ -774,7 +774,7 @@ namespace RecordedRoom.Chapter
                 HallEnd = new Vector3(5.75f, 0f, 29.5f),
                 HallX0 = HallX0, HallX1 = HallX1, HallZ0 = corridor.Z0, HallZ1 = HallZ1,
             });
-            gameObject.AddComponent<Hauntings>().Init(Figure(corridor, Vector3.zero, 0f), loose);
+            gameObject.AddComponent<Hauntings>().Init(Figure(corridor, Vector3.zero, 0f), loose, gnomes[0]);
         }
     }
 }

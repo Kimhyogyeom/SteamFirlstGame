@@ -80,6 +80,7 @@ namespace RecordedRoom.Chapter
         // 진짜가 돌아다니기 시작하면 로비 인형은 더 보이지 않는다
         void OnMonsterWoke()
         {
+            objectives.Introduced = true;
             chargeDone = true;
             set.Standee.SetVisible(false);
             set.HallSpot.enabled = false;
@@ -278,6 +279,7 @@ namespace RecordedRoom.Chapter
             Director.ShowTitle();
             yield return new WaitForSeconds(5f);
             objectives.Quiet = false;
+            objectives.Introduced = true;
             Director.RemindObjective();
         }
 
