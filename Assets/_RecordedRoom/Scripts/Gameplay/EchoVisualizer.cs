@@ -11,9 +11,11 @@ namespace RecordedRoom.Gameplay
     {
         [SerializeField] Material ghostMaterial;
         [SerializeField] Color ringColor = new Color(0.7f, 0.88f, 1f, 0.95f);
-        [SerializeField] Color ghostColor = new Color(0.75f, 0.88f, 1f, 0.32f);
-        [SerializeField] Color footprintColor = new Color(0.6f, 0.8f, 1f, 0.55f);
-        [SerializeField] float footprintSeconds = 8f;
+        [Tooltip("형체의 빛 (HDR)")]
+        [SerializeField, ColorUsage(true, true)] Color figureColor = new Color(0.55f, 1.1f, 1.7f, 0.85f);
+        [SerializeField, ColorUsage(true, true)] Color printColor = new Color(0.45f, 1f, 1.6f, 0.8f);
+        [Tooltip("발자국이 남아 있는 시간 (초)")]
+        [SerializeField] float printSeconds = 12f;
         [SerializeField] LayerMask floorMask = ~0;
 
         readonly List<EchoMarker> pool = new List<EchoMarker>(32);
@@ -21,15 +23,26 @@ namespace RecordedRoom.Gameplay
         Vector3 lastStep;
         bool hasLastStep;
         bool leftFoot;
+        Material glow;
+        Mesh figure;
 
         void Awake()
         {
             root = new GameObject("EchoMarkers").transform;
+            glow = new Material(Resources.Load<Shader>("Echo/EchoGlow"));
+        }
+
+        void Start()
+        {
+            var body = FindFirstObjectByType<Presence>()?.GetComponentInChildren<PresenceBody>(true);
+            if (body) figure = EchoShapes.Silhouette(body);
         }
 
         void OnDestroy()
         {
             if (root) Destroy(root.gameObject);
+            Destroy(glow);
+            if (figure) Destroy(figure);
         }
 
         /// <summary>새 재생을 시작할 때 발자국 방향 계산을 초기화.</summary>
@@ -46,18 +59,20 @@ namespace RecordedRoom.Gameplay
                     lastStep = floor;
                     hasLastStep = true;
                     leftFoot = !leftFoot;
-                    Get().PlayFootprint(floor, dir, leftFoot ? -0.1f : 0.1f, footprintColor, footprintSeconds);
+                    Get().PlayFootprint(floor, dir, leftFoot ? -0.1f : 0.1f, printColor, printSeconds);
+                    // 한 걸음마다 그것이 서 있던 모습이 스친다
+                    Get().PlayGhost(floor, dir, figureColor, 1.1f, 0.15f);
                     Get().PlayRing(floor, sound == EchoSound.HeavyStep ? 1.5f : 0.9f, ringColor, 2f);
                     break;
                 case EchoSound.PlayerStep:
                     Get().PlayRing(floor, 0.45f, ringColor * new Color(1f, 1f, 1f, 0.35f), 0.8f);
                     break;
                 case EchoSound.Breath:
-                    Get().PlayGhost(floor + Vector3.up * 0.9f, ghostColor, 2.6f, 0.4f);
+                    Get().PlayGhost(floor, transform.position - floor, figureColor, 2.6f, 0.4f);
                     Get().PlayRing(floor, 0.8f, ringColor, 1.6f);
                     break;
                 case EchoSound.Whisper:
-                    Get().PlayGhost(floor + Vector3.up * 0.9f, ghostColor * new Color(1f, 1f, 1f, 1.6f), 1.8f, 1f);
+                    Get().PlayGhost(floor, transform.position - floor, figureColor, 1.8f, 1f);
                     break;
                 case EchoSound.Knock:
                     Get().PlayRing(floor, 2.2f, ringColor, 1.4f);
@@ -80,7 +95,7 @@ namespace RecordedRoom.Gameplay
         {
             foreach (var m in pool)
                 if (!m.gameObject.activeSelf) return m;
-            var marker = EchoMarker.Create(ghostMaterial, root);
+            var marker = EchoMarker.Create(ghostMaterial, glow, figure, root);
             pool.Add(marker);
             return marker;
         }

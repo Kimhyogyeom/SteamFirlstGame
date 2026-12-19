@@ -39,6 +39,8 @@ namespace RecordedRoom.Chapter
         /// <summary>플레이어가 열 수 없다. 사건이 풀어 준다.</summary>
         public bool Locked { get; set; }
         public bool IsClosed => angle < 4f && target < 4f;
+        /// <summary>닫혔거나 닫히는 중.</summary>
+        public bool IsShut => target < 4f;
         public bool IsOpen => angle > 50f;
         public Vector3 Center => transform.position + Vector3.up * 1.1f;
 
@@ -103,6 +105,19 @@ namespace RecordedRoom.Chapter
             Move(0f, SlamSpeed);
         }
 
+        /// <summary>가둔다. 열려 있으면 쾅 닫히고, 이미 닫혀 있으면 밖에서 잠기는 소리만 난다.</summary>
+        public void LockIn()
+        {
+            if (IsShut)
+            {
+                Sfx.PlayAt("switch", Center, 1f);
+                shake = Mathf.Max(shake, 0.8f);
+                CaptionBus.Show("cap.latch", Center, CaptionStyle.Live);
+            }
+            else Slam();
+            Locked = true;
+        }
+
         /// <summary>저 혼자 천천히 열린다.</summary>
         public void Creak(float fraction = 1f)
         {
@@ -122,8 +137,8 @@ namespace RecordedRoom.Chapter
         /// <summary>밖에서 한 번 세게 친다.</summary>
         public void Pound(float strength = 1f)
         {
-            shake = Mathf.Max(shake, 5f * strength);
-            Sfx.PlayAt("door_slam", Center, 0.5f + 0.4f * strength, 24f);
+            shake = Mathf.Max(shake, 2f * strength); // 크게 흔들면 여닫히는 것처럼 보인다
+            Sfx.PlayAt("pound", Center, 0.5f + 0.4f * strength, 24f);
         }
 
         public IEnumerator Rattle(float seconds)

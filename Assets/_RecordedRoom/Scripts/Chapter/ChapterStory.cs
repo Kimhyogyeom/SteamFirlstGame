@@ -31,6 +31,8 @@ namespace RecordedRoom.Chapter
         [SerializeField] Vector2 chargeSpeed = new Vector2(3.2f, 5f);
         [SerializeField] float chargeSeconds = 18f;
 
+        // 첫 추격에서 붙잡히면 깨어나는 곳 (분장실 가운데)
+        static readonly Vector3 WakeSpot = new Vector3(1.2f, 0.05f, 15.4f);
         static readonly WaitForSeconds Beat = new WaitForSeconds(0.1f);
 
         StageSet set;
@@ -64,11 +66,13 @@ namespace RecordedRoom.Chapter
             objectives.PowerRestored += OnPowerRestored;
             objectives.MonsterWoke += OnMonsterWoke;
             objectives.ChaseStarted += OnChaseStarted;
+            TutorialDirector.Listening += OnListening;
             StartCoroutine(FrontDoorShuts());
         }
 
         void OnDestroy()
         {
+            TutorialDirector.Listening -= OnListening;
             if (!objectives) return;
             objectives.RecorderTaken -= OnRecorderTaken;
             objectives.FuseTaken -= OnFuseTaken;
@@ -124,8 +128,7 @@ namespace RecordedRoom.Chapter
         IEnumerator LockedInOffice()
         {
             var office = HauntedDoor.Find("office");
-            office.Slam();
-            office.Locked = true;
+            office.LockIn();
             yield return new WaitForSeconds(0.12f);
             Scares.Jolt(0.6f, true);
             Scares.KillLightsNear(office.transform.position, 9f, 2.4f);
@@ -234,11 +237,17 @@ namespace RecordedRoom.Chapter
             int step = runner.Steps;
             float repath = 0f, until = Time.time + chargeSeconds;
             HauntedDoor refuge = null;
-            while (Time.time < until && Director.IsPlaying)
+            bool sniff = false;
+            while (Time.time < until + 10f && Director.IsPlaying)
             {
                 float dt = Time.deltaTime;
                 Vector3 me = body.position;
                 float gap = Distance(me);
+                if (player.IsHidden && gap < 2.2f)
+                {
+                    sniff = true;
+                    break;
+                }
                 if (gap < 1.15f) break;
                 if (!InHall(player.transform.position) && gap > 1.6f && !player.IsHidden)
                 {
@@ -258,6 +267,7 @@ namespace RecordedRoom.Chapter
                 goal.y = me.y;
                 if ((goal - me).sqrMagnitude < 0.04f) corner++;
                 float speed = Mathf.Lerp(chargeSpeed.x, chargeSpeed.y, Mathf.InverseLerp(2.5f, 7f, gap));
+                if (Time.time > until) speed = 7.5f; // 끝없이 빙빙 돌 수는 없다
                 body.position = Vector3.MoveTowards(me, goal, speed * dt);
                 if ((goal - me).sqrMagnitude > 0.01f)
                     body.rotation = Quaternion.RotateTowards(body.rotation, Quaternion.LookRotation(goal - me), 540f * dt);
@@ -272,13 +282,14 @@ namespace RecordedRoom.Chapter
             }
 
             if (refuge) yield return RefugeHolds(refuge);
-            else yield return SwallowedByDark();
+            else if (sniff || player.IsHidden) yield return SniffsAndLeaves();
+            else yield return DraggedAway();
 
             Director.ScriptedHunt = false;
             player.Adrenaline = false;
             runner.SetVisible(false);
             set.HallSpot.enabled = false;
-            yield return new WaitForSeconds(2.5f);
+            yield return new WaitForSeconds(1.5f);
             Director.ShowTitle();
             yield return new WaitForSeconds(5f);
             objectives.Quiet = false;
@@ -306,16 +317,141 @@ namespace RecordedRoom.Chapter
             door.Locked = false;
         }
 
-        // 잡히기 직전, 얼굴이 코앞까지 왔다가 어둠 속으로 사라진다 (첫 추격은 죽이지 않는다)
-        IEnumerator SwallowedByDark()
+        // 숨었으면 바로 앞까지 와서 냄새를 맡다가 돌아간다
+        IEnumerator SniffsAndLeaves()
         {
-            if (!player.IsHidden) FaceToFace(set.Standee);
+            var runner = set.Standee;
+            Vector3 me = runner.Mover.position;
+            Sfx.PlayAt("monster_breath", me + Vector3.up * 1.5f, 1f, 18f);
+            CaptionBus.Show("cap.breath", me, CaptionStyle.Live);
+            for (float t = 0f; t < 4f; t += Time.deltaTime)
+            {
+                Face(runner.Mover, player.transform.position);
+                runner.Animate(0f);
+                yield return null;
+            }
+            Blackout(1.4f);
+            yield return new WaitForSeconds(0.3f);
+            runner.SetVisible(false);
+            Sfx.PlayAt("laugh", set.HallEnd, 0.9f, 30f);
+            yield return new WaitForSeconds(1.2f);
+        }
+
+        // 첫 추격은 죽이지 않는다. 대신 붙잡혀 분장실로 끌려가고, 내가 켜지 않은 녹음이 남는다
+        IEnumerator DraggedAway()
+        {
+            var runner = set.Standee;
+            player.InputEnabled = false;
+            Vector3 from = player.transform.position;
+            Vector3 toward = runner.Mover.position - from;
+            toward.y = 0f;
+            toward = toward.sqrMagnitude > 0.01f ? toward.normalized : FlatForward();
+            Vector3 spot = from + toward * 0.8f;
+            spot.y = 0f;
+            MoveTo(runner, spot, from);
+            runner.Grab(1.5f);
             Scares.Jolt(1f, true);
-            yield return new WaitForSeconds(0.28f);
-            set.Standee.SetVisible(false);
-            Blackout(1.8f);
-            Sfx.PlayAt("laugh", player.transform.position - player.transform.forward * 2f, 0.9f, 15f);
+            Vector3 face = spot + Vector3.up * 1.6f;
+            Scares.LightFace(face, 1.3f);
+            for (float t = 0f; t < 1.25f; t += Time.deltaTime)
+            {
+                player.LookToward(face, Mathf.Clamp01(t / 0.25f));
+                yield return null;
+            }
+
+            Director.Blackout(true, 0.05f);
+            Sfx.PlayAt("laugh", from, 1f, 15f);
+            yield return new WaitForSeconds(0.4f);
+            runner.SetVisible(false);
+            set.HallSpot.enabled = false;
+            Director.ScriptedHunt = false;
+            player.Adrenaline = false;
+            HauntedDoor.Find("dressing").Snap(true);
+            Vector3 costume = set.Costume.Mover.position;
+            Vector3 look = costume - WakeSpot;
+            player.Teleport(WakeSpot, Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg);
+            player.PoseLying(0f);
+            Face(set.Costume.Mover, WakeSpot);
+            PlantTape(from, costume);
+            yield return new WaitForSeconds(2.4f);
+
+            // 바닥에서 눈을 뜬다
+            Director.Blackout(false, 1.6f);
             yield return new WaitForSeconds(1.8f);
+            for (float t = 0f; t < 2.2f; t += Time.deltaTime)
+            {
+                player.PoseLying(Mathf.SmoothStep(0f, 1f, t / 2.2f));
+                yield return null;
+            }
+            player.PoseLying(1f);
+            player.InputEnabled = true;
+
+            Director.Hint("rec.planted", 12f);
+            var recorder = player.GetComponent<TapeRecorder>();
+            for (float end = Time.time + 25f; Time.time < end && recorder.CurrentMode != TapeRecorder.Mode.Playing;) yield return null;
+            Director.ClearHint(); // 테이프 자막과 겹치지 않게
+            while (recorder.CurrentMode == TapeRecorder.Mode.Playing) yield return null;
+            if (!set.Costume.IsVisible) yield break;
+
+            // 테이프 속 발소리는 저 인형탈 앞에서 끝났다
+            Blackout(0.5f);
+            for (float t = 0f; t < 1.2f; t += Time.deltaTime)
+            {
+                set.Costume.Animate(0f);
+                yield return null;
+            }
+        }
+
+        // 끌고 온 길을 따라 발소리와 끌리는 소리, 그리고 인형탈 쪽으로 걸어가 멈춘 숨소리
+        void PlantTape(Vector3 from, Vector3 costume)
+        {
+            var events = new List<TapeRecorder.TapeEvent>();
+            float time = 0.4f;
+            void Add(EchoSound sound, Vector3 p, float wait)
+            {
+                events.Add(new TapeRecorder.TapeEvent { Sound = sound, Position = p, Time = time, Volume = 1f });
+                time += wait;
+            }
+            var path = new NavMeshPath();
+            if (NavMesh.SamplePosition(from, out var a, 1.5f, NavMesh.AllAreas) && NavMesh.SamplePosition(WakeSpot, out var b, 1.5f, NavMesh.AllAreas)
+                && NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, path))
+            {
+                var points = new List<Vector3>();
+                for (int i = 1; i < path.corners.Length; i++)
+                {
+                    Vector3 p = path.corners[i - 1], q = path.corners[i];
+                    int n = Mathf.Max(1, Mathf.RoundToInt(Vector3.Distance(p, q) / 0.9f));
+                    for (int k = 0; k < n; k++) points.Add(Vector3.Lerp(p, q, k / (float)n));
+                }
+                for (int i = Mathf.Max(0, points.Count - 10); i < points.Count; i++)
+                {
+                    Add(EchoSound.HeavyStep, points[i], 0.22f);
+                    Add(EchoSound.Rustle, points[i], 0.22f);
+                }
+            }
+            time += 0.7f;
+            for (int i = 1; i <= 3; i++) Add(EchoSound.HeavyStep, Vector3.Lerp(WakeSpot, costume, i * 0.28f), 0.55f);
+            time += 0.4f;
+            Add(EchoSound.Breath, costume + Vector3.up * 1.5f, 1.4f);
+            player.GetComponent<TapeRecorder>().Plant(events, time);
+        }
+
+        // 녹음기를 배우는 동안, 문밖에 있던 것이 복도 쪽으로 걸어간다 (테이프에만 담긴다)
+        void OnListening() => StartCoroutine(WalksAway());
+
+        IEnumerator WalksAway()
+        {
+            bool here = Distance(HauntedDoor.Find("office").transform.position) < 7f;
+            Vector3 from = here ? new Vector3(11.1f, 0f, 3.5f) : player.transform.position + FlatForward() * 2f;
+            Vector3 to = here ? new Vector3(6f, 0f, 9f) : from + FlatForward() * 4f;
+            yield return new WaitForSeconds(0.5f);
+            EchoBus.Emit(EchoSound.Breath, from + Vector3.up * 1.5f, 1f);
+            yield return new WaitForSeconds(0.6f);
+            for (int i = 0; i <= 6; i++)
+            {
+                EchoBus.Emit(EchoSound.HeavyStep, Vector3.Lerp(from, to, i / 6f), 1f);
+                yield return new WaitForSeconds(0.4f);
+            }
         }
 
         // ---------- 4: 퓨즈마다 다른 사건 ----------

@@ -9,7 +9,7 @@ namespace RecordedRoom.Gameplay
         public enum Kind { Ring, Footprint, Ghost }
 
         const int RingSegments = 40;
-        static readonly int ColorId = Shader.PropertyToID("_Color");
+        static readonly int ColorId = Shader.PropertyToID("_Color"), RimId = Shader.PropertyToID("_Rim");
 
         LineRenderer ring;
         MeshRenderer footprint;
@@ -22,17 +22,17 @@ namespace RecordedRoom.Gameplay
         float maxRadius;
         float flicker;
 
-        public static EchoMarker Create(Material material, Transform parent)
+        public static EchoMarker Create(Material line, Material glow, Mesh figure, Transform parent)
         {
             var go = new GameObject("EchoMarker");
             go.transform.SetParent(parent, false);
             var marker = go.AddComponent<EchoMarker>();
-            marker.Build(material);
+            marker.Build(line, glow, figure);
             go.SetActive(false);
             return marker;
         }
 
-        void Build(Material material)
+        void Build(Material line, Material glow, Mesh figure)
         {
             block = new MaterialPropertyBlock();
 
@@ -40,7 +40,7 @@ namespace RecordedRoom.Gameplay
             ringGo.transform.SetParent(transform, false);
             ringGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             ring = ringGo.AddComponent<LineRenderer>();
-            ring.sharedMaterial = material;
+            ring.sharedMaterial = line;
             ring.useWorldSpace = false;
             ring.loop = true;
             ring.alignment = LineAlignment.TransformZ;
@@ -54,21 +54,16 @@ namespace RecordedRoom.Gameplay
                 ring.SetPosition(i, new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f));
             }
 
-            footprint = MakePrimitive(PrimitiveType.Quad, material, "Footprint");
-            footprint.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            footprint.transform.localScale = new Vector3(0.15f, 0.34f, 1f);
-
-            ghost = MakePrimitive(PrimitiveType.Capsule, material, "Ghost");
-            ghost.transform.localScale = new Vector3(0.45f, 0.9f, 0.45f);
+            footprint = MakeShape(EchoShapes.Footprint, glow, "Footprint");
+            ghost = MakeShape(figure, glow, "Ghost");
         }
 
-        MeshRenderer MakePrimitive(PrimitiveType type, Material material, string name)
+        MeshRenderer MakeShape(Mesh mesh, Material material, string name)
         {
-            var go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            Destroy(go.GetComponent<Collider>());
+            var go = new GameObject(name);
             go.transform.SetParent(transform, false);
-            var r = go.GetComponent<MeshRenderer>();
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = material;
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.receiveShadows = false;
@@ -90,11 +85,12 @@ namespace RecordedRoom.Gameplay
             Begin(Kind.Footprint, floorPos, c, seconds);
         }
 
-        public void PlayGhost(Vector3 centerPos, Color c, float seconds, float flickerAmount)
+        public void PlayGhost(Vector3 floorPos, Vector3 facing, Color c, float seconds, float flickerAmount)
         {
             flicker = flickerAmount;
-            transform.rotation = Quaternion.identity;
-            Begin(Kind.Ghost, centerPos, c, seconds);
+            facing.y = 0f;
+            transform.rotation = facing.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(facing) : Quaternion.identity;
+            Begin(Kind.Ghost, floorPos, c, seconds);
         }
 
         void Begin(Kind k, Vector3 position, Color c, float seconds)
@@ -138,6 +134,7 @@ namespace RecordedRoom.Gameplay
                 case Kind.Footprint:
                     c.a *= 1f - t * t;
                     block.SetColor(ColorId, c);
+                    block.SetFloat(RimId, 0f);
                     footprint.SetPropertyBlock(block);
                     break;
                 case Kind.Ghost:
@@ -145,6 +142,7 @@ namespace RecordedRoom.Gameplay
                     if (flicker > 0f && Random.value < flicker * 0.3f) a *= Random.Range(0.1f, 1f);
                     c.a *= a;
                     block.SetColor(ColorId, c);
+                    block.SetFloat(RimId, 1f);
                     ghost.SetPropertyBlock(block);
                     break;
             }

@@ -263,6 +263,8 @@ namespace RecordedRoom
 
         public void Hint(string key, float seconds) => hud.ShowHint(Loc.T(key), seconds);
 
+        public void ClearHint() => hud.ShowHint(string.Empty, 0f);
+
         /// <summary>챕터: 첫 추격이 끝난 뒤에야 제목을 띄운다.</summary>
         public void ShowTitle() => hud.ShowTitleCard(Loc.T("ch1.title"), 4.5f);
 

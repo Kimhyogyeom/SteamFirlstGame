@@ -29,6 +29,9 @@ namespace RecordedRoom
         bool recorderOnly;
         bool[] wasDormant;
 
+        /// <summary>녹음이 돌아가는 중. 테이프에 담길 기척을 낼 때다.</summary>
+        public static event Action Listening;
+
         public static bool IsDone => PlayerPrefs.GetInt(DoneKey, 0) == 1;
         public bool Running { get; private set; }
 
@@ -83,9 +86,18 @@ namespace RecordedRoom
             yield return Step(recorderOnly ? "tut.record.ch1" : "tut.record", () => recorder.CurrentMode == TapeRecorder.Mode.Recording);
 
             // 녹음에 반드시 무언가 담기도록 그것이 기척을 낸다
-            Show("tut.stop");
-            yield return new WaitForSeconds(1.2f);
-            foreach (var p in presences) p.EmitTell();
+            if (recorderOnly)
+            {
+                Show("tut.listen");
+                Listening?.Invoke();
+                for (float t = 0f; t < 4f && recorder.CurrentMode == TapeRecorder.Mode.Recording; t += Time.deltaTime) yield return null;
+            }
+            else
+            {
+                Show("tut.stop");
+                yield return new WaitForSeconds(1.2f);
+                foreach (var p in presences) p.EmitTell();
+            }
             yield return Step("tut.stop", () => recorder.CurrentMode != TapeRecorder.Mode.Recording && recorder.HasTape);
 
             yield return Step("tut.play", () => recorder.CurrentMode == TapeRecorder.Mode.Playing);
@@ -93,6 +105,8 @@ namespace RecordedRoom
 
             if (recorderOnly)
             {
+                Show("tut.uses");
+                yield return new WaitForSeconds(infoSeconds);
                 Finish(); // 숨기·소음은 뭉이가 깨어날 때 알려준다
                 yield break;
             }

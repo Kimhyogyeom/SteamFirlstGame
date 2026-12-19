@@ -18,8 +18,8 @@ try {
   foreach (var p in UnityEngine.Object.FindObjectsByType<Pickup>(FindObjectsSortMode.None)) if (p.Id == "recorder") { p.Interact(); break; }
   float lim = Time.time + 16; while (!gd.InTutorial && Time.time < lim) await System.Threading.Tasks.Task.Delay(30);
   var office = HauntedDoor.Find("office"); log.Append("tutorial=" + gd.InTutorial + " doorLocked=" + office.Locked); await Wait(0.3f); await Shot("01_tut");
-  await Tap(Key.R); await Wait(2.5f); await Tap(Key.R); await Wait(1f); await Tap(Key.Q); await Wait(1f); await Shot("02_tape");
-  lim = Time.time + 14; while (gd.InTutorial && Time.time < lim) await System.Threading.Tasks.Task.Delay(30); await Wait(5f);
+  await Tap(Key.R); await Wait(5f); await Tap(Key.R); await Wait(1f); await Tap(Key.Q); await Wait(0.9f); await Shot("02_tape1"); await Wait(1.2f); await Shot("02_tape2"); await Wait(1.1f); await Shot("02_tape3"); await Wait(4f); await Shot("02_uses");
+  lim = Time.time + 22; while (gd.InTutorial && Time.time < lim) await System.Threading.Tasks.Task.Delay(30); await Wait(5f);
   log.Append(" | done=" + !gd.InTutorial + " doorOpen=" + office.IsOpen);
   HauntedDoor.Find("props").Snap(true); At(5.75f, 23f, 0); await Wait(0.2f); bool peek = h.Trigger(4); await Wait(0.35f); await Shot("03_peek"); log.Append(" | peek=" + peek); await Wait(1.6f);
   // 닫힌 음향실 안의 뭉이가 복도의 발소리를 듣고 문을 부순다

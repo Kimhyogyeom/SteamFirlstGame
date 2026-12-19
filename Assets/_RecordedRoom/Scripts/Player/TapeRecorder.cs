@@ -71,6 +71,15 @@ namespace RecordedRoom.Player
             into.AddRange(tape);
         }
 
+        /// <summary>내가 하지 않은 녹음을 넣어 둔다.</summary>
+        public void Plant(List<TapeEvent> events, float seconds)
+        {
+            StopAll();
+            tape.Clear();
+            tape.AddRange(events);
+            tapeLength = Mathf.Min(seconds, maxRecordSeconds);
+        }
+
         void Awake()
         {
             controller = GetComponent<FirstPersonController>();

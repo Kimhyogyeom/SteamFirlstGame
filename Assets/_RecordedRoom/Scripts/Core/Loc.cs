@@ -122,10 +122,14 @@ namespace RecordedRoom
             ["tut.flashlight"] = ("Press [F] to switch your flashlight.", "[F]를 눌러 손전등을 켜고 꺼 보세요."),
             ["tut.record"] = ("Something lives in this apartment. You can't see it — but your recorder can hear it.\nPress [R] to start recording.",
                               "이 집에는 '그것'이 있습니다. 눈에 보이지 않지만 녹음기에는 소리가 담깁니다.\n[R]을 눌러 녹음을 시작하세요."),
-            ["tut.record.ch1"] = ("The recorder hears what you can't.\n[R] Record", "녹음기는 내가 못 듣는 것을 듣는다.\n[R] 녹음"),
+            ["tut.record.ch1"] = ("Is it gone? The recorder hears what you can't.\n[R] Record", "갔나? 녹음기는 내가 못 듣는 것도 듣는다.\n[R] 녹음"),
+            ["tut.listen"] = ("Recording...", "녹음 중..."),
+            ["tut.uses"] = ("The recorder shows where Mungi has been.\nIt also opens doors that want a song — and Mungi follows the sound of a tape.",
+                            "녹음기는 뭉이가 지나간 자리를 보여 준다.\n노래를 담아 들려주면 잠긴 문이 열리고, 뭉이는 테이프 소리를 따라온다."),
+            ["rec.planted"] = ("The recorder was running. I didn't turn it on.\n[Q] Play it back", "녹음기가 돌아가고 있었다. 내가 켠 게 아니다.\n[Q] 들어 보기"),
             ["tut.stop"] = ("Wait...   [R] Stop", "잠시 기다렸다가...   [R] 멈춤"),
             ["tut.play"] = ("[Q] Play it back", "[Q] 들어 보기"),
-            ["tut.watch"] = ("The marks show where it was standing.", "빛나는 자국은 그것이 서 있던 자리다."),
+            ["tut.watch"] = ("That glow — it was standing right there, a moment ago.", "푸르게 빛나는 형체 — 방금 그것이 저기 있었다."),
             ["tut.noise"] = ("IT has no eyes — it hunts by sound.\n[Shift] Running is loud.   [Ctrl] Crouch-walking is almost silent.   Playing the tape makes noise too.",
                              "'그것'은 눈이 없고 소리로 사냥합니다.\n[Shift] 달리기는 시끄럽고, [Ctrl] 숙여 걸으면 거의 소리가 안 납니다. 녹음 재생 소리도 들립니다."),
             ["tut.hide"] = ("If IT chases you, hide in a wardrobe or closet with [E].\nWhile hiding, hold [Space] to hold your breath when it comes close.",
@@ -185,11 +189,11 @@ namespace RecordedRoom
             ["pause.body.ch1"] = (
                 "NOW — {0}\n\n" +
                 "[W] [A] [S] [D]    Move          [Mouse]    Look\n[Tab]    Hold up the map (where to go, what is done)\n[E]    Pick up  /  Open  /  Hide          [F]    Flashlight\n[Shift]    Run — loud          [Ctrl]    Crouch — quiet\n[Right mouse]    Look back while running\n" +
-                "[R]    Record (start / stop)          [Q]    Play the tape\n[Space]    Hold your breath (while hiding)\n[F2]    한국어\n\n" +
+                "[R]    Record          [Q]    Play it back — shows where Mungi walked, opens song locks\n[Space]    Hold your breath (while hiding)\n[F2]    한국어\n\n" +
                 "Mungi can't see. It hears.\nWalk softly, hide when it comes, or play a tape somewhere else to draw it away.",
                 "지금 할 일 — {0}\n\n" +
                 "[W] [A] [S] [D]    이동          [마우스]    둘러보기\n[Tab]    지도 들어 보기 (갈 곳과 해낸 일)\n[E]    줍기  /  열기  /  숨기          [F]    손전등\n[Shift]    달리기 — 시끄러움          [Ctrl]    숙이기 — 조용함\n[마우스 오른쪽]    달리며 뒤돌아보기\n" +
-                "[R]    녹음 (시작 / 정지)          [Q]    녹음 재생\n[Space]    숨 참기 (숨어 있을 때)\n[F2]    English\n\n" +
+                "[R]    녹음          [Q]    들려주기 — 뭉이가 지나간 자리가 보이고, 노래로 잠긴 문이 열린다\n[Space]    숨 참기 (숨어 있을 때)\n[F2]    English\n\n" +
                 "뭉이는 보지 못한다. 듣는다.\n살금살금 걷고, 다가오면 숨고, 다른 곳에 테이프를 틀어 꾀어내자."),
             ["ch1.basics"] = ("[WASD]   [Mouse]   [F] Flashlight   [E] Use", "[WASD]   [마우스]   [F] 손전등   [E] 만지기"),
             ["ch1.awake"] = ("It can't see. It hears.\n[Ctrl] Sneak   [E] Hide   [Space] Hold your breath", "그것은 보지 못한다. 듣는다.\n[Ctrl] 살금살금   [E] 숨기   [Space] 숨 참기"),
@@ -197,8 +201,8 @@ namespace RecordedRoom
             ["note.close"] = ("[E] Put it away", "[E] 접어 넣기"),
             ["note.job"] = ("JOB SHEET\n\nPick up one master tape: \"Sing-Along with Mungi — final episode\".\nIt should still be in the CONTROL ROOM, at the far end of the hall.\n\nThe station closed in a single night. Nobody came back for their things.\n\nPay is triple.\nThe client asked me to pass on one thing:\n\"Please don't sing in there.\"\n\n(Map on the back —  [Tab] )",
                             "의뢰서\n\n회수할 물건: 「뭉이의 노래 교실」 마지막 회 마스터 테이프.\n복도 끝 조정실에 아직 있을 것.\n\n방송국은 하룻밤 사이에 문을 닫았다. 짐을 찾으러 온 사람은 아무도 없다.\n\n보수는 세 배.\n의뢰인이 꼭 전해 달라고 한 말이 있다.\n\"안에서 노래는 부르지 마세요.\"\n\n(뒷면에 지도 있음 —  [Tab] )"),
-            ["note.guard"] = ("NIGHT LOG — Sept 3, 1999\n\n01:40  Footsteps in Studio A. The cameras show nobody.\n02:10  Left the tape recorder running. Played it back.\n          It WAS there. The tape hears what the cameras can't.\n02:25  Power went out. Someone pulled the fuses\n          and scattered them: dressing room, sound room, props.\n02:31  It is humming the theme song.\n\nTake the recorder. Don't walk anywhere without it.",
-                              "야간 일지 — 1999년 9월 3일\n\n01:40  스튜디오 A에서 발소리. 카메라에는 아무도 없음.\n02:10  녹음기를 켜 두었다가 다시 들어 봄.\n          있었다. 카메라가 못 보는 걸 테이프는 듣는다.\n02:25  정전. 누가 퓨즈를 뽑아 흩어 놓았다.\n          분장실, 음향실, 소품 창고.\n02:31  주제가를 흥얼거리고 있다.\n\n녹음기를 챙겨라. 그것 없이는 한 발짝도 움직이지 마라."),
+            ["note.guard"] = ("NIGHT LOG — Sept 3, 1999\n\n01:40  Footsteps in Studio A. The cameras show nobody.\n02:10  Left the tape recorder running. Played it back.\n          It WAS there. The tape hears what the cameras can't.\n02:25  Power went out. Someone pulled the fuses\n          and scattered them: dressing room, sound room, props.\n02:31  It is humming the theme song.\n\nTake the recorder. The control room only opens to\na recorded song — and it will follow a tape anywhere.",
+                              "야간 일지 — 1999년 9월 3일\n\n01:40  스튜디오 A에서 발소리. 카메라에는 아무도 없음.\n02:10  녹음기를 켜 두었다가 다시 들어 봄.\n          있었다. 카메라가 못 보는 걸 테이프는 듣는다.\n02:25  정전. 누가 퓨즈를 뽑아 흩어 놓았다.\n          분장실, 음향실, 소품 창고.\n02:31  주제가를 흥얼거리고 있다.\n\n녹음기를 챙겨라. 조정실은 녹음한 노래로만 열리고,\n그것은 테이프 소리라면 어디든 따라간다."),
             ["note.costume"] = ("COSTUME DEPT.\n\nAug 12 — The actor says the Mungi suit is tighter every day.\nAug 20 — Children cried at its eyes. We sewed them shut.\nAug 29 — The actor quit. He won't say why.\nSept 2 — Great show tonight! Best Mungi yet.\n\nSept 3 — I checked the schedule.\nNobody was in the suit yesterday.",
                                 "의상팀 메모\n\n8월 12일 — 배우 말로는 뭉이 옷이 날마다 조인다고 한다.\n8월 20일 — 아이들이 눈을 보고 울어서 실로 꿰맸다.\n8월 29일 — 배우가 그만뒀다. 이유는 말하지 않는다.\n9월 2일 — 오늘 방송 최고였다! 역대 가장 훌륭한 뭉이.\n\n9월 3일 — 근무표를 확인했다.\n어제 그 옷 안에는 아무도 없었다."),
             ["note.password"] = ("TO ALL STAFF\n\nThe control room door now opens by VOICE only.\nIt accepts one thing: Mungi's greeting song,\nthe one this speaker keeps playing.\n\nDo NOT sing it yourself.\nRecord it, and play it to the door.",
@@ -232,6 +236,7 @@ namespace RecordedRoom
 
             ["ch1.run"] = ("[Shift]  RUN", "[Shift]  도망쳐"),
             ["cap.pound"] = ("[pounding on the door]", "[문을 두드린다]"),
+            ["cap.latch"] = ("[the door locks from outside]", "[밖에서 문이 잠긴다]"),
             ["cap.doorOpens"] = ("[a door creaks open]", "[문이 스르르 열린다]"),
             ["cap.doorsMad"] = ("[every door in the building]", "[건물의 모든 문이 울린다]"),
             ["obj.Valves"] = ("No way back up. Get the pressure going — three red valves.   {0} / {1}", "올라갈 길이 없다. 빨간 밸브 세 개를 열자.   {0} / {1}"),

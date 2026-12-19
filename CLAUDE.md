@@ -48,6 +48,7 @@
 - 길 안내는 세 가지로 한다: 시작할 때 의뢰서(처음 하는 사람만), [Tab] 종이 지도(`UI/FieldMap`), 가야 할 방 문 위에만 켜지는 비상등(`Chapter/FloorPlan`). 단계를 바꾸면 `ChapterObjectives.FindTargets`와 `Loc`의 obj.*·step.*·room.*을 같이 고치고 `Tools/Playtest/guide.cs`로 확인한다.
 - 첫 추격(`Introduced`) 전에는 무작위 이상 현상을 내지 않는다. 놀래킨 물건을 이유 없이 없애지 않는다.
 - 글꼴은 나눔명조(화면)·나눔펜(쪽지), OFL 라이선스 `Fonts/`.
+- 첫 추격은 죽이지 않지만 반드시 결과가 있다: 문 뒤로 피하면 문을 두드리고, 숨으면 냄새를 맡고 가고, 붙잡히면 분장실에서 깨어나 "내가 켜지 않은 녹음"을 듣는다. 시험 `Tools/Playtest/first_charge.cs`(붙잡힘), `first_charge_escape.cs`(피함·숨음). 녹음 재생은 `EchoVisualizer`가 빛나는 뭉이 형체와 발자국으로 보여 준다(벽 너머로도 비침). 가둘 때는 `HauntedDoor.LockIn()`(이미 닫힌 문은 잠기는 소리만).
 - 사건 시험: `Tools/Playtest/events.cs` (갇힘·녹음기 안내·엿보기·문 부수기).
 - 퓨즈·테이프 자리는 판마다 바뀐다(`Chapter1Builder`의 *Spots, 직전 판과 다른 자리). 자리를 고치면 `Tools/Playtest/spots.cs`로 전부 집을 수 있는지 본다.
 - 놀람 시험: `Tools/Playtest/scares.cs` (문 뒤 매복·어둠 속 얼굴·복도 질주·매달린 인형·등 뒤). 코앞까지 오는 큰 놀람은 첫 추격 뒤부터, `Hauntings.bigScareGap`(70초) 간격으로만.

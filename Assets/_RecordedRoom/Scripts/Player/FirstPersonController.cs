@@ -217,6 +217,25 @@ namespace RecordedRoom.Player
             ApplyCameraRotation();
         }
 
+        /// <summary>그 자리로 옮긴다. yaw는 바라볼 방향(도).</summary>
+        public void Teleport(Vector3 point, float yaw)
+        {
+            body.enabled = false;
+            transform.SetPositionAndRotation(point, Quaternion.Euler(0f, yaw, 0f));
+            body.enabled = true;
+            planarVelocity = Vector3.zero;
+            verticalVelocity = pitch = lookBack = 0f;
+        }
+
+        /// <summary>쓰러진 눈높이. stand01: 0 바닥에 누움 ~ 1 일어섬. InputEnabled가 꺼진 동안만 쓴다.</summary>
+        public void PoseLying(float stand01)
+        {
+            pitch = Mathf.Lerp(-14f, 0f, stand01);
+            cameraPivot.localPosition = new Vector3(0f, Mathf.Lerp(0.22f, standHeight - 0.1f, stand01), 0f);
+            ApplyCameraRotation();
+            cameraPivot.localRotation *= Quaternion.Euler(0f, 0f, Mathf.Lerp(62f, 0f, stand01));
+        }
+
         /// <summary>시점을 한 점으로 돌린다 (잡힐 때 연출). blend 0~1.</summary>
         public void LookToward(Vector3 point, float blend)
         {
