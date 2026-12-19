@@ -219,10 +219,26 @@ namespace RecordedRoom.World
             surface.collectObjects = CollectObjects.Children;
             surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
             surface.BuildNavMesh();
+            WarnIfRoomsUnreachable();
 
             StaticBatchingUtility.Combine(structure.gameObject);
             PlacePlayerAndPresence();
             OnGenerated();
+        }
+
+        // 그것이 갈 수 없는 방이 생기면 긴장감이 사라지므로 만들 때마다 확인한다
+        void WarnIfRoomsUnreachable()
+        {
+            if (!NavMesh.SamplePosition(corridor.Center, out NavMeshHit from, 2f, NavMesh.AllAreas)) return;
+            var path = new NavMeshPath();
+            foreach (var r in rooms)
+            {
+                if (StartsLocked(r)) continue;
+                bool ok = NavMesh.SamplePosition(r.Center, out NavMeshHit to, 2f, NavMesh.AllAreas)
+                          && NavMesh.CalculatePath(from.position, to.position, NavMesh.AllAreas, path)
+                          && path.status == NavMeshPathStatus.PathComplete;
+                if (!ok) Debug.LogWarning($"{GameDirector.LogTag} 그것이 갈 수 없는 방: {r.Name}");
+            }
         }
 
         // ---------- 하위 클래스(챕터 맵)가 바꿀 수 있는 부분 ----------
@@ -234,6 +250,7 @@ namespace RecordedRoom.World
         protected virtual void PlaceObjectives() => PlaceKeepsakes(NightProgress.KeepsakeCount(Night));
         protected virtual bool WantsWindow(Space s) => true;
         protected virtual void OnGenerated() { }
+        protected virtual bool StartsLocked(Space s) => false;
         protected virtual Vector3 PlayerSpawn => new Vector3(corridorWidth * 0.5f, 0.05f, 0.9f);
         protected virtual float PlayerSpawnYaw => 0f;
 

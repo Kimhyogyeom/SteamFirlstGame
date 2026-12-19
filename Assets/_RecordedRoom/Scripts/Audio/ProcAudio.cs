@@ -14,6 +14,22 @@ namespace RecordedRoom.Audio
         public static AudioClip Footstep { get { if (!footstep) footstep = MakeStep("Footstep", 11, 900f, 70f, 0.7f); return footstep; } }
         public static AudioClip HeavyStep { get { if (!heavyStep) heavyStep = MakeStep("HeavyStep", 12, 500f, 52f, 1f); return heavyStep; } }
         public static AudioClip PlayerStep { get { if (!playerStep) playerStep = MakeStep("PlayerStep", 13, 1400f, 90f, 0.6f); return playerStep; } }
+        static AudioClip[] playerSteps;
+        static int lastPlayerStep = -1;
+
+        /// <summary>조금씩 다른 발소리 중 하나. 같은 소리가 연달아 나오지 않는다.</summary>
+        public static AudioClip NextPlayerStep()
+        {
+            if (playerSteps == null || !playerSteps[0])
+            {
+                playerSteps = new AudioClip[5];
+                for (int i = 0; i < playerSteps.Length; i++)
+                    playerSteps[i] = MakeStep("PlayerStep" + i, 200 + i, 1100f + i * 130f, 78f + i * 5f, 0.6f);
+            }
+            lastPlayerStep = (Mathf.Max(lastPlayerStep, 0) + Random.Range(1, playerSteps.Length)) % playerSteps.Length;
+            return playerSteps[lastPlayerStep];
+        }
+
         public static AudioClip Breath { get { if (!breath) breath = MakeBreath(); return breath; } }
         public static AudioClip Whisper { get { if (!whisper) whisper = MakeWhisper(); return whisper; } }
         public static AudioClip Knock { get { if (!knock) knock = MakeKnock(); return knock; } }

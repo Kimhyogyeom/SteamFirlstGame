@@ -28,6 +28,7 @@ namespace RecordedRoom.Chapter
         public override string IntroSub => Loc.T("ch1.sub");
         protected override Vector3 PlayerSpawn => new Vector3(6f, 0.05f, 1.6f);
         protected override Space PresenceSpawnRoom() => studio;
+        protected override bool StartsLocked(Space s) => s == control;
         protected override bool WantsWindow(Space s) => s == lobby || s == office || s == dressing;
 
         // ---------- 배치 ----------
@@ -268,6 +269,12 @@ namespace RecordedRoom.Chapter
             // 조정실 문을 막는 문짝
             var door = Box("ControlDoor", corridor.Root, new Vector3(HallX1, doorHeight * 0.5f, ControlDoorZ),
                            new Vector3(0.2f, doorHeight, doorWidth + 0.05f), catalog.door);
+            // 길은 뚫어 둔 채 굽고, 잠긴 동안만 막는다 (열린 뒤엔 뭉이도 들어올 수 있게)
+            door.AddComponent<Unity.AI.Navigation.NavMeshModifier>().ignoreFromBuild = true;
+            var gate = door.AddComponent<NavMeshObstacle>();
+            gate.shape = NavMeshObstacleShape.Box;
+            gate.size = new Vector3(0.2f, doorHeight, doorWidth + 0.05f);
+            gate.carving = true;
 
             // 문 옆 벽의 음성 잠금 패널
             Vector3 panelPos = new Vector3(HallX1 - wallThickness - 0.03f, 1.3f, ControlDoorZ + doorWidth * 0.5f + 0.35f);

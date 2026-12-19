@@ -32,3 +32,8 @@
 - UI 문구는 `Loc.cs` 번역표(영어 기본, 한국어). 새 문구는 키로 추가한다. 소리는 항상 자막(CaptionBus)과 화면 흔적(EchoVisualizer)으로도 보여준다 (스피커 없이도 플레이 가능해야 함).
 - 문틀·문·조리대 질감은 `ProceduralTextures`가 코드로 그린 PNG(메뉴 `RecordedRoom/Regenerate Textures`).
 - 효과음은 지금 `ProcAudio`가 코드로 만든 임시 소리. 출시 전 실제 녹음으로 교체.
+
+## 품질 기준 (판매용 게임이 목표)
+- 길찾기 agentHeight는 1.8 유지 (2.0이면 2.1m 문이 전부 막혀 그것이 방을 못 나온다). 집을 만들 때 "그것이 갈 수 없는 방" 경고가 뜨면 반드시 고친다.
+- 화면 흔들림과 발소리는 `FirstPersonController.gait` 하나로 움직인다. 따로 나누지 말 것.
+- "동작한다"고 보고하기 전에 키보드 입력 시험으로 실제 플레이해 본다: `Tools/Playtest/chase_escape.cs` (Play 모드, PlayerPrefs ch1.checkpoint=2, script_eval file). 끝나면 체크포인트를 지운다.

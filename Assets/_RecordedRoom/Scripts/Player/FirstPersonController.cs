@@ -17,6 +17,9 @@ namespace RecordedRoom.Player
         [SerializeField] float crouchSpeed = 1.1f;
         [SerializeField] float mouseSensitivity = 0.08f;
         [SerializeField] float gravity = -15f;
+        [Tooltip("출발·정지가 뚝 끊기지 않게 하는 가속도 (m/s²)")]
+        [SerializeField] float acceleration = 11f;
+        [SerializeField] float deceleration = 15f;
         [SerializeField] float standHeight = 1.7f;
         [SerializeField] float crouchHeight = 1.1f;
 
@@ -25,6 +28,11 @@ namespace RecordedRoom.Player
         [SerializeField] float staminaRecoverPerSecond = 0.15f;
         [Tooltip("다 쓰면 이 값까지 회복해야 다시 달릴 수 있다")]
         [SerializeField] float exhaustedRecoverTo = 0.35f;
+
+        [Header("보폭 (m) — 화면 흔들림과 발소리가 함께 쓴다")]
+        [SerializeField] float walkStride = 1.1f;
+        [SerializeField] float sprintStride = 1.35f;
+        [SerializeField] float crouchStride = 0.75f;
 
         [Header("발소리 (그것이 듣는 반경, m)")]
         [SerializeField] float walkNoise = 3f;
@@ -40,7 +48,6 @@ namespace RecordedRoom.Player
 
         [Header("카메라 연출")]
         [SerializeField] float bobAmplitude = 0.035f;
-        [SerializeField] float bobFrequency = 5.5f;
         [Tooltip("Shake 1일 때 흔들림 각도")]
         [SerializeField] float shakeDegrees = 1.2f;
 
@@ -52,8 +59,10 @@ namespace RecordedRoom.Player
         float hiddenYawOffset;
         float pitch;
         float verticalVelocity;
-        float strideProgress;
-        float bobPhase;
+        Vector3 planarVelocity;
+        float gait;          // 걸음 수. 정수가 될 때마다 발이 땅에 닿는다
+        float groundedTimer; // 바닥 판정이 한두 프레임 끊겨도 걸음이 끊기지 않게 한다
+        bool walking;
         float bobWeight;
         float stamina = 1f;
         bool exhausted;
@@ -117,16 +126,18 @@ namespace RecordedRoom.Player
             UpdateStamina(dt, sprint);
             float speed = crouch ? crouchSpeed : sprint ? sprintSpeed : walkSpeed;
 
-            Vector3 move = (transform.right * input.x + transform.forward * input.y) * speed;
+            Vector3 wanted = (transform.right * input.x + transform.forward * input.y) * speed;
+            float rate = input.sqrMagnitude > 0.01f ? acceleration : deceleration;
+            planarVelocity = Vector3.MoveTowards(planarVelocity, wanted, rate * dt);
             if (body.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
             verticalVelocity += gravity * dt;
-            body.Move((move + Vector3.up * verticalVelocity) * dt);
+            body.Move((planarVelocity + Vector3.up * verticalVelocity) * dt);
 
             float targetHeight = crouch ? crouchHeight : standHeight;
             body.height = Mathf.MoveTowards(body.height, targetHeight, dt * 4f);
             body.center = new Vector3(0f, body.height * 0.5f, 0f);
 
-            UpdateFootsteps(dt, sprint, crouch);
+            UpdateGait(dt, sprint, crouch);
             UpdateCamera(dt, speed / walkSpeed);
         }
 
@@ -165,6 +176,8 @@ namespace RecordedRoom.Player
 
         public void EnterHiding(HidingSpot spot)
         {
+            planarVelocity = Vector3.zero;
+            walking = false;
             hidingSpot = spot;
             hideFrame = Time.frameCount;
             body.enabled = false;
@@ -217,36 +230,40 @@ namespace RecordedRoom.Player
 
         // ---------- 발소리·카메라 ----------
 
-        void UpdateFootsteps(float dt, bool sprint, bool crouch)
+        // 실제로 움직인 거리로 걸음을 진행시키고, 발이 닿는 순간에만 소리를 낸다
+        void UpdateGait(float dt, bool sprint, bool crouch)
         {
+            groundedTimer = body.isGrounded ? 0.15f : groundedTimer - dt;
             Vector3 v = body.velocity;
             float horizontal = new Vector2(v.x, v.z).magnitude;
-            if (!body.isGrounded || horizontal < 0.2f) return;
+            bool wasWalking = walking;
+            walking = groundedTimer > 0f && horizontal > 0.3f;
+            if (!walking) return;
+            if (!wasWalking) gait = 0.5f; // 첫발은 반 걸음 뒤에 닿는다
 
-            strideProgress += horizontal * dt;
-            float stride = sprint ? 0.9f : crouch ? 0.55f : 0.7f;
-            if (strideProgress < stride) return;
-            strideProgress = 0f;
+            float before = Mathf.Floor(gait);
+            gait += horizontal * dt / (sprint ? sprintStride : crouch ? crouchStride : walkStride);
+            if (Mathf.Floor(gait) > before) FootDown(sprint, crouch);
+        }
 
-            float volume = sprint ? 0.5f : crouch ? 0.12f : 0.3f;
-            stepSource.pitch = Random.Range(0.9f, 1.1f);
-            stepSource.PlayOneShot(ProcAudio.PlayerStep, volume);
+        void FootDown(bool sprint, bool crouch)
+        {
+            float volume = sprint ? 0.5f : crouch ? 0.1f : 0.28f;
+            stepSource.pitch = UnityEngine.Random.Range(0.94f, 1.06f);
+            stepSource.PlayOneShot(ProcAudio.NextPlayerStep(), volume * UnityEngine.Random.Range(0.85f, 1f));
             NoiseBus.Emit(transform.position, sprint ? sprintNoise : crouch ? crouchNoise : walkNoise);
             EchoBus.Emit(EchoSound.PlayerStep, transform.position, volume);
         }
 
         void UpdateCamera(float dt, float speedRatio)
         {
-            Vector3 v = body.velocity;
-            bool moving = body.isGrounded && new Vector2(v.x, v.z).sqrMagnitude > 0.04f;
-            bobWeight = Mathf.MoveTowards(bobWeight, moving ? 1f : 0f, dt * 4f);
-            if (moving) bobPhase += dt * bobFrequency * speedRatio;
-
+            bobWeight = Mathf.MoveTowards(bobWeight, walking ? 1f : 0f, dt * 5f);
             float amp = bobAmplitude * bobWeight * speedRatio;
             float idleBreath = Mathf.Sin(Time.time * 1.3f) * 0.008f;
+            // 발이 닿을 때(정수) 화면이 가장 낮고, 걸음 사이에 가장 높다
             cameraPivot.localPosition = new Vector3(
-                Mathf.Sin(bobPhase) * amp * 0.5f,
-                body.height - 0.1f + Mathf.Abs(Mathf.Cos(bobPhase)) * amp + idleBreath,
+                Mathf.Sin(gait * Mathf.PI) * amp * 0.5f,
+                body.height - 0.1f + Mathf.Abs(Mathf.Sin(gait * Mathf.PI)) * amp + idleBreath,
                 0f);
             ApplyCameraRotation();
         }

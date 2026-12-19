@@ -22,6 +22,10 @@ namespace RecordedRoom.Gameplay
         [SerializeField] float huntSpeed = 2.9f;
         [Tooltip("가까워지면 잠깐 이 배율로 돌진한다")]
         [SerializeField] float lungeMultiplier = 1.45f;
+        [Tooltip("추격전: 바짝 붙었을 때 / 멀어졌을 때 속도. 플레이어 달리기(3.8) 전후로 두면 늘 등 뒤에 붙는다")]
+        [SerializeField] Vector2 chaseSpeed = new Vector2(3.3f, 4.6f);
+        [Tooltip("추격전 속도가 바뀌는 거리 구간 (m)")]
+        [SerializeField] Vector2 chaseGap = new Vector2(2.5f, 6f);
         [SerializeField] float lungeRange = 3.2f;
         [SerializeField] float lungeSeconds = 0.8f;
         [SerializeField] float lungeCooldown = 5f;
@@ -176,7 +180,8 @@ namespace RecordedRoom.Gameplay
                 lungeUntil = Time.time + lungeSeconds;
                 nextLunge = Time.time + lungeCooldown;
             }
-            agent.speed = Time.time < lungeUntil ? huntSpeed * lungeMultiplier : huntSpeed;
+            agent.speed = chase ? Mathf.Lerp(chaseSpeed.x, chaseSpeed.y, Mathf.InverseLerp(chaseGap.x, chaseGap.y, dist))
+                : Time.time < lungeUntil ? huntSpeed * lungeMultiplier : huntSpeed;
             if (canTrack || Time.time - lastHeardTime < 0.6f) lastTrackTime = Time.time;
 
             repathTimer -= dt;
@@ -280,12 +285,11 @@ namespace RecordedRoom.Gameplay
         public void ApplyNight(int night) => huntSpeed += 0.12f * (night - 1);
 
         /// <summary>추격전: 등 뒤에서 나타나 끝까지 쫓아온다.</summary>
-        public void StartChase(Vector3 spawn, float speed = 3.15f, float holdSeconds = 2.5f)
+        public void StartChase(Vector3 spawn, float holdSeconds = 2.5f)
         {
             Dormant = false;
             chase = true;
             chaseHoldUntil = Time.time + holdSeconds;
-            huntSpeed = speed;
             if (agent.isOnNavMesh) agent.Warp(spawn);
             else transform.position = spawn;
             Enter(State.Hunt);
