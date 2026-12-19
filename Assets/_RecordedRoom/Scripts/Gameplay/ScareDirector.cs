@@ -9,7 +9,7 @@ namespace RecordedRoom.Gameplay
 {
     /// <summary>
     /// 놀래키는 순간들을 관리한다.
-    /// - Jolt: 화면 번쩍 + 시야 쪼임 + 효과음 (그것이 쫓아오기 시작할 때 등)
+    /// - Jolt: 화면이 한순간 어두워짐 + 시야 쪼임 + 효과음 (그것이 쫓아오기 시작할 때 등)
     /// - 복도 끝 환영: 시선 끝에 잠깐 서 있다가 불이 꺼지며 사라진다
     /// - 뒤의 존재: 등 뒤에 서 있다가, 돌아보는 순간 드러나고 사라진다
     /// </summary>
@@ -23,6 +23,8 @@ namespace RecordedRoom.Gameplay
         [SerializeField] float sprintFovBoost = 7f;
         [Tooltip("같은 놀래킴이 너무 잦지 않게 하는 최소 간격 (초)")]
         [SerializeField] float joltCooldown = 6f;
+
+        [SerializeField] float faceLight = 0.9f;
 
         Hud hud;
         Camera cam;
@@ -72,8 +74,22 @@ namespace RecordedRoom.Gameplay
             if (!force && Time.time - lastJolt < joltCooldown) return;
             lastJolt = Time.time;
             fovKick = fovKickDegrees * strength;
-            hud.Flash(0.35f * strength);
+            hud.Flash(0.55f * strength);
             audioSource.PlayOneShot(ProcAudio.Sting, Mathf.Lerp(0.3f, 0.75f, strength));
+        }
+
+        /// <summary>코앞의 얼굴이 어둠에 묻히지 않게 아래에서 잠깐 비춘다.</summary>
+        public void LightFace(Vector3 face, float seconds)
+        {
+            var go = new GameObject("FaceLight");
+            go.transform.position = Vector3.Lerp(face, cam.transform.position, 0.6f) + Vector3.down * 0.35f;
+            var l = go.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = new Color(1f, 0.82f, 0.68f);
+            l.intensity = faceLight;
+            l.range = 2.5f;
+            l.shadows = LightShadows.None;
+            Destroy(go, seconds);
         }
 
         /// <summary>주변 불을 잠깐 끈다 (그것이 쫓아오기 시작할 때).</summary>

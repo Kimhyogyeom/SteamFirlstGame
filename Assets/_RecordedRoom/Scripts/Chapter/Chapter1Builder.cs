@@ -19,9 +19,12 @@ namespace RecordedRoom.Chapter
     {
         Space lobby, office, studio, control, sound, dressing, props;
         readonly List<Light> poweredLights = new List<Light>();
-        readonly List<GameObject> chaseBlocks = new List<GameObject>();
         readonly List<Transform> audience = new List<Transform>();
-        Light televisionLight;
+        readonly List<Transform> gnomes = new List<Transform>();
+        readonly List<Transform> loose = new List<Transform>(); // 사건 때 날아가는 물건
+        Transform doorRoot, wheelchair;
+        Material doorMaterial;
+        Light televisionLight, moonlight, hallSpot;
         VoiceLock voiceLock;
 
         const float HallX0 = 4.5f, HallX1 = 7f, HallZ1 = 40f;
@@ -231,9 +234,6 @@ namespace RecordedRoom.Chapter
             Poster(lobby, "poster_show", 11.9f, 5.6f, -90f, 1.65f, 0.62f, 2f);
             At(lobby, "korean_fire_extinguisher_01", 7.4f, 9.7f, 180f);
             Wall(lobby, "wall_clock", 7.4f, 9.88f, 180f, 1.9f);
-            WallSign.Create(lobby.Root, "sign.show", new Vector3(2.6f, 2.2f, 9.885f), Vector3.back, new Vector2(4f, 0.5f), 0.3f, new Color(0.8f, 0.45f, 0.35f));
-            WallSign.Create(lobby.Root, "sign.security", new Vector3(11.885f, 2.32f, 3.5f), Vector3.left, new Vector2(2f, 0.3f), 0.2f, SignColor);
-            WallSign.Create(lobby.Root, "sign.studios", new Vector3(5.75f, 2.33f, 9.885f), Vector3.back, new Vector2(2f, 0.3f), 0.2f, SignColor);
         }
 
         void FurnishOffice()
@@ -266,7 +266,6 @@ namespace RecordedRoom.Chapter
                 paint.SetFloat("_Smoothness", 0.15f);
                 Box("Backdrop", studio.Root, new Vector3(20.4f, 1.38f, 17f + i), new Vector3(0.08f, 2.36f, 1f), paint, i == 0 || i == 6);
             }
-            WallSign.Create(studio.Root, "sign.show", new Vector3(20.34f, 2.28f, 20f), Vector3.left, new Vector2(6f, 0.7f), 0.42f, new Color(0.85f, 0.8f, 0.6f));
 
             for (int row = 0; row < 2; row++)
                 for (int i = 0; i < 5; i++)
@@ -290,12 +289,12 @@ namespace RecordedRoom.Chapter
         {
             At(dressing, "vintage_wooden_drawer_01", 0.6f, 11.7f, 0f);
             for (int i = 0; i < 3; i++) Wall(dressing, "ornate_mirror_01", 0f + i * 0.62f, 11.12f, 0f, 1.75f);
-            At(dressing, "plastic_monobloc_chair_01", 0.7f, 13.0f, 190f);
+            loose.Add(At(dressing, "plastic_monobloc_chair_01", 0.7f, 13.0f, 190f).transform);
             PaperNote(dressing, 1.1f, 11.95f, 1.095f, "note.costume");
             At(dressing, "painted_wooden_cabinet", 3.6f, 11.5f, 0f);
             At(dressing, "tea_set_01", 3.6f, 11.5f, 0f, 1.18f, false);
             Hide(dressing, 3.6f, 18.5f, 180f, "hide.wardrobe");
-            At(dressing, "vintage_suitcase", -0.8f, 15.6f, 80f);
+            loose.Add(At(dressing, "vintage_suitcase", -0.8f, 15.6f, 80f).transform);
             At(dressing, "trashbag", 2.4f, 18.4f, 30f);
         }
 
@@ -307,8 +306,8 @@ namespace RecordedRoom.Chapter
             At(sound, "painted_wooden_cabinet", 3.4f, 19.45f, 0f);
             At(sound, "steel_frame_shelves_02", -1.6f, 20.2f, 90f);
             At(sound, "drawer_cabinet", -1.6f, 26f, 90f);
-            At(sound, "Megaphone_01", 2.2f, 24.6f, 130f);
-            At(sound, "cardboard_box_01", 4f, 21.4f, 6f);
+            loose.Add(At(sound, "Megaphone_01", 2.2f, 24.6f, 130f).transform);
+            loose.Add(At(sound, "cardboard_box_01", 4f, 21.4f, 6f).transform);
             Hide(sound, 3.6f, 26.5f, 180f, "hide.closet");
         }
 
@@ -322,13 +321,13 @@ namespace RecordedRoom.Chapter
                 At(props, "cardboard_box_01", -1.5f, 33.6f + i * 1.12f, 85f, 1.2f, false);
                 At(props, "cardboard_box_01", 1.3f, 33.4f + i * 1.12f, 95f, 0.6f, false);
             }
-            for (int i = 0; i < 5; i++) At(props, "garden_gnome", -3.6f, 28.2f + i * 0.75f, 90f);
+            for (int i = 0; i < 5; i++) gnomes.Add(At(props, "garden_gnome", -3.6f, 28.2f + i * 0.75f, 90f).transform);
             At(props, "wooden_crate_01", -3.3f, 39.3f, 0f);
             At(props, "wooden_crate_01", -3.3f, 39.3f, 4f, 0.35f, false);
             At(props, "wheelchair_01", -0.1f, 39.1f, 170f);
             At(props, "vintage_crutches_01", 3.9f, 38.9f, 200f);
-            At(props, "plastic_crate_01", 2.6f, 27.6f, 10f);
-            At(props, "cardboard_box_01", 4.05f, 29.2f, 0f);
+            loose.Add(At(props, "plastic_crate_01", 2.6f, 27.6f, 10f).transform);
+            loose.Add(At(props, "cardboard_box_01", 4.05f, 29.2f, 0f).transform);
             At(props, "ladder_sectioned_01", 4.2f, 33.2f, -90f);
             Hide(props, 4f, 36f, -90f, "hide.closet");
         }
@@ -348,12 +347,12 @@ namespace RecordedRoom.Chapter
         protected override void DecorateCorridor()
         {
             At(corridor, "korean_fire_extinguisher_01", 6.65f, 11f, -90f);
-            At(corridor, "plastic_monobloc_chair_01", 4.95f, 18.6f, 90f);
-            At(corridor, "rubber_duck_toy", 4.95f, 18.6f, 120f, 0.44f, false);
+            loose.Add(At(corridor, "plastic_monobloc_chair_01", 4.95f, 18.6f, 90f).transform);
+            At(corridor, "rubber_duck_toy", 4.95f, 19.3f, 120f, 0f, false);
             At(corridor, "trashbag", 6.6f, 20.6f, 30f);
-            At(corridor, "cardboard_box_01", 4.85f, 27.4f, 4f);
-            At(corridor, "cardboard_box_01", 4.9f, 28f, -8f);
-            At(corridor, "wheelchair_01", 5.75f, 38.9f, 180f);
+            loose.Add(At(corridor, "cardboard_box_01", 4.85f, 27.4f, 4f).transform);
+            loose.Add(At(corridor, "cardboard_box_01", 4.9f, 28f, -8f).transform);
+            wheelchair = At(corridor, "wheelchair_01", 5.75f, 38.9f, 180f).transform;
             // 복도를 걸을수록 그림이 이상해진다
             Poster(corridor, "poster_show", 6.9f, 12.6f, -90f, 1.65f, 0.62f);
             Poster(corridor, "drawing_happy", 4.6f, 17.3f, 90f, 1.55f, 0.46f, 3f);
@@ -364,23 +363,13 @@ namespace RecordedRoom.Chapter
             Poster(corridor, "drawing_bad", 4.6f, 34f, 90f, 1.6f, 0.48f, -8f);
             Poster(corridor, "drawing_bad", 5.75f, 39.9f, 180f, 1.6f, 0.7f, 4f);
 
-            // 복도를 걸을 때 멀리서도 읽히는 돌출 간판
-            BladeSign("sign.fuse", HallX0, 12.3f);
-            BladeSign("sign.dressing", HallX0, 16.1f);
-            BladeSign("sign.sound", HallX0, 24.1f);
-            BladeSign("sign.props", HallX0, 32.1f);
-            BladeSign("sign.studio", HallX1, 16.3f);
-            BladeSign("sign.control", HallX1, 33.5f);
-        }
-
-        static readonly Color SignColor = new Color(0.45f, 0.75f, 0.5f);
-
-        void BladeSign(string key, float wallX, float z)
-        {
-            float x = wallX + (wallX < 5f ? 0.5f : -0.5f);
-            Box("SignPlate", corridor.Root, new Vector3(x, 2.28f, z), new Vector3(0.8f, 0.22f, 0.03f), catalog.trim, false);
-            WallSign.Create(corridor.Root, key, new Vector3(x, 2.28f, z - 0.02f), Vector3.back, new Vector2(0.8f, 0.22f), 0.12f, SignColor);
-            WallSign.Create(corridor.Root, key, new Vector3(x, 2.28f, z + 0.02f), Vector3.forward, new Vector2(0.8f, 0.22f), 0.12f, SignColor);
+            // 문 옆의 낡은 명패. 손전등을 비춰야 읽힌다
+            Poster(corridor, "plate_dressing", 4.6f, 14.22f, 90f, 1.56f, 0.34f, 1.5f);
+            Poster(corridor, "plate_sound", 4.6f, 22.22f, 90f, 1.56f, 0.34f);
+            Poster(corridor, "plate_props", 4.6f, 31.8f, 90f, 1.5f, 0.34f, -11f);
+            Poster(corridor, "plate_studio", 6.9f, 16.05f, -90f, 1.56f, 0.34f);
+            Poster(corridor, "plate_control", 6.9f, 31.2f, -90f, 1.56f, 0.34f, 3f);
+            Poster(lobby, "plate_security", 11.9f, 4.35f, -90f, 1.56f, 0.34f, -2f);
         }
 
         // ---------- 배치 도우미 ----------
@@ -449,8 +438,11 @@ namespace RecordedRoom.Chapter
         Gameplay.PresenceBody Figure(Space s, Vector3 position, float yaw)
         {
             var source = presence.GetComponentInChildren<Gameplay.PresenceBody>(true);
-            var copy = Instantiate(source, s.Root);
-            copy.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            var mover = new GameObject("Figure").transform;
+            mover.SetParent(s.Root, false);
+            mover.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            var copy = Instantiate(source, mover);
+            copy.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             return copy;
         }
 
@@ -458,6 +450,16 @@ namespace RecordedRoom.Chapter
 
         protected override void PlaceLights()
         {
+            // 복도의 그것을 따라다니는 불빛 (첫 추격)
+            hallSpot = new GameObject("HallSpot").AddComponent<Light>();
+            hallSpot.transform.SetParent(corridor.Root, false);
+            hallSpot.transform.position = new Vector3(5.75f, 2.35f, 28.8f);
+            hallSpot.type = LightType.Point;
+            hallSpot.color = new Color(0.85f, 0.95f, 0.85f);
+            hallSpot.intensity = 2.2f;
+            hallSpot.range = 5f;
+            hallSpot.shadows = LightShadows.None;
+
             // 로비와 경비실은 처음부터 희미하게 켜져 있다
             Reach(HangingBulb(lobby.Root, new Vector3(2.6f, 0f, 6.2f), true, 0.9f, true), 6.5f);
             Reach(HangingBulb(lobby.Root, new Vector3(8.3f, 0f, 7.4f), true, 1.3f, false), 6.5f); // 뭉이 인형 앞
@@ -547,8 +549,68 @@ namespace RecordedRoom.Chapter
 
         protected override void PlaceExitDoor()
         {
-            var door = Box("FrontDoor", lobby.Root, new Vector3(6f, doorHeight * 0.5f, wallThickness * 0.5f), new Vector3(1.6f, doorHeight, 0.06f), catalog.door);
-            door.AddComponent<Gameplay.ExitDoor>();
+            // 보이지 않는 막: 문이 열려 있어도 나갈 수 없고, 마지막엔 여기서 E로 탈출한다
+            var exit = Box("FrontDoor", lobby.Root, new Vector3(6f, doorHeight * 0.5f, wallThickness * 0.5f), new Vector3(1.6f, doorHeight, 0.06f), catalog.door);
+            exit.GetComponent<Renderer>().enabled = false;
+            exit.AddComponent<Gameplay.ExitDoor>();
+
+            doorMaterial = new Material(catalog.door) { color = new Color(0.5f, 0.56f, 0.5f) }; // 빛바랜 관공서 문
+            doorRoot = new GameObject("Doors").transform; // 집 밖에 두어 길찾기를 구울 때 빠지게 한다
+            HingedDoor("front", 6f, 0.05f, 1.6f, Vector3.back, 80f, true);
+            HingedDoor("office", 12f, 3.5f, doorWidth, Vector3.right, 112f, true);
+            HingedDoor("lobby", 5.75f, 10f, 1.6f, Vector3.back, 105f, true);
+            HingedDoor("dressing", HallX0, 15f, doorWidth, Vector3.left, 118f, true);
+            HingedDoor("sound", HallX0, 23f, doorWidth, Vector3.left, 95f, false);
+            HingedDoor("props", HallX0, 31f, doorWidth, Vector3.left, 125f, true);
+            HingedDoor("studio-a", HallX1, 15f, 1.4f, Vector3.right, 100f, true);
+            HingedDoor("studio-b", HallX1, 25f, 1.4f, Vector3.right, 110f, false);
+            HingedDoor("dressing-sound", 1f, 19f, doorWidth, Vector3.back, 100f, false);
+            HingedDoor("sound-props", 0.5f, 27f, doorWidth, Vector3.back, 100f, true);
+
+            // 현관 밖: 달빛만 들어온다
+            Box("Porch", doorRoot, new Vector3(6f, -0.06f, -2.5f), new Vector3(6f, 0.1f, 5f), catalog.concrete);
+            moonlight = new GameObject("Moonlight").AddComponent<Light>();
+            moonlight.transform.SetParent(lobby.Root, false);
+            moonlight.transform.position = new Vector3(6.6f, 3.2f, -4.2f);
+            moonlight.transform.LookAt(new Vector3(5.6f, 0f, 2.6f));
+            moonlight.type = LightType.Spot;
+            moonlight.color = new Color(0.55f, 0.7f, 1f);
+            moonlight.intensity = 90f;
+            moonlight.range = 14f;
+            moonlight.spotAngle = 60f;
+            moonlight.shadows = LightShadows.Soft;
+        }
+
+        /// <summary>문틀에 맞는 여닫이문. 넓으면 두 짝으로 만든다. swing은 열리는 쪽.</summary>
+        void HingedDoor(string id, float x, float z, float width, Vector3 swing, float openAngle, bool open)
+        {
+            const float thick = 0.05f, gap = 0.012f;
+            var go = new GameObject("Door_" + id);
+            go.transform.SetParent(doorRoot, false);
+            go.transform.position = new Vector3(x, 0f, z);
+            var door = go.AddComponent<HauntedDoor>();
+            door.Init(id, swing, width, doorHeight, openAngle, open);
+
+            int count = width > 1.2f ? 2 : 1;
+            float jamb = 0.06f, leafWidth = (width - jamb * 2f) / count - gap, height = doorHeight - jamb - gap;
+            Vector3 along = Vector3.Cross(Vector3.up, swing); // 문간을 가로지르는 방향
+            Vector3 plane = go.transform.position + swing * (wallThickness + thick * 0.5f);
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 d = i == 0 ? along : -along;
+                Vector3 hinge = plane - d * (width * 0.5f - jamb);
+                var pivot = new GameObject("Hinge").transform;
+                pivot.SetParent(go.transform, false);
+                pivot.position = hinge;
+
+                Vector3 Size(float l, float h, float t) => new Vector3(Mathf.Abs(d.x) * l + Mathf.Abs(swing.x) * t, h, Mathf.Abs(d.z) * l + Mathf.Abs(swing.z) * t);
+                Vector3 middle = hinge + d * (leafWidth * 0.5f + gap * 0.5f) + Vector3.up * (height * 0.5f + 0.006f);
+                var leaf = Box("Leaf", pivot, middle, Size(leafWidth, height, thick), doorMaterial);
+                Vector3 knob = hinge + d * (leafWidth - 0.07f) + Vector3.up * 1.02f;
+                Box("Knob", pivot, knob, Size(0.035f, 0.16f, thick + 0.02f), catalog.appliance, false);
+                Box("Handle", pivot, knob - d * 0.04f, Size(0.12f, 0.022f, thick + 0.1f), catalog.appliance, false);
+                door.AddLeaf(pivot, Vector3.Dot(Quaternion.Euler(0f, 90f, 0f) * d, swing) > 0f ? 1f : -1f, leaf.GetComponent<Collider>());
+            }
         }
 
         protected override void PlaceObjectives()
@@ -566,11 +628,6 @@ namespace RecordedRoom.Chapter
             PlaceTapeDeck(studio, 14.4f, 16.2f, -90f, 0.2f);
             PlaceTapeDeck(props, 3.2f, 28.2f, 200f, 0f);
 
-            ChaseBlock(HallX0, 15f);
-            ChaseBlock(HallX0, 23f);
-            ChaseBlock(HallX0, 31f);
-            ChaseBlock(HallX1, 15f);
-            ChaseBlock(HallX1, 25f);
         }
 
         void ObjectiveItem(Space s, string modelId, string id, string nameKey, float x, float z, float top)
@@ -628,6 +685,17 @@ namespace RecordedRoom.Chapter
             bc.center = b.center;
             bc.size = Vector3.Max(b.size, new Vector3(0.4f, 0.4f, 0.3f));
             go.AddComponent<FuseBox>();
+
+            // 끊긴 전선에서 불꽃이 튀어 글 없이도 눈에 띈다
+            var spark = new GameObject("Spark").AddComponent<Light>();
+            spark.transform.SetParent(corridor.Root, false);
+            spark.transform.position = new Vector3(HallX0 + 0.45f, 1.5f, 12.3f);
+            spark.type = LightType.Point;
+            spark.color = new Color(1f, 0.72f, 0.35f);
+            spark.intensity = 0.9f;
+            spark.range = 2f;
+            spark.shadows = LightShadows.None;
+            spark.gameObject.AddComponent<Gameplay.FlickerLight>().Configure(1f, new Vector2(0.1f, 0.9f));
         }
 
         void PlaceVoiceSource()
@@ -676,18 +744,6 @@ namespace RecordedRoom.Chapter
             go.AddComponent<TapeDeck>();
         }
 
-        // 추격전이 시작되면 쾅 닫히는 옆방 문 (평소엔 꺼져 있다)
-        void ChaseBlock(float x, float z)
-        {
-            var go = Box("SlammedDoor", corridor.Root, new Vector3(x, doorHeight * 0.5f, z), new Vector3(0.2f, doorHeight, 1.5f), catalog.door);
-            var obstacle = go.AddComponent<NavMeshObstacle>();
-            obstacle.shape = NavMeshObstacleShape.Box;
-            obstacle.size = new Vector3(0.2f, doorHeight, 1.5f);
-            obstacle.carving = true;
-            go.SetActive(false); // 길찾기를 구울 때는 열려 있어야 한다
-            chaseBlocks.Add(go);
-        }
-
         protected override void OnGenerated()
         {
             SeparateRoomLighting();
@@ -700,15 +756,25 @@ namespace RecordedRoom.Chapter
             Echo(props, AudioReverbPreset.Stoneroom);
 
             var objectives = gameObject.AddComponent<ChapterObjectives>();
-            objectives.Init(poweredLights, chaseBlocks, voiceLock,
+            objectives.Init(poweredLights, voiceLock,
                             new Vector3((HallX0 + HallX1) * 0.5f, 0f, HallZ1 - 1.5f),
                             new Vector3(10.5f, 0.05f, 32f));
 
-            var standee = Figure(lobby, new Vector3(8.3f, 0f, 8.9f), 190f);
-            var costume = Figure(dressing, new Vector3(-1.3f, 0f, 17.9f), -45f); // 구석을 보고 서 있다
-            var performer = Figure(studio, new Vector3(17.6f, 0.2f, 20f), -90f);
-            gameObject.AddComponent<ChapterStory>().Init(standee, costume, performer, audience, televisionLight, new Vector3(5.75f, 0f, 29.5f));
+            gameObject.AddComponent<ChapterStory>().Init(new StageSet
+            {
+                Standee = Figure(lobby, new Vector3(8.3f, 0f, 8.9f), 190f),
+                Costume = Figure(dressing, new Vector3(-1.3f, 0f, 17.9f), -45f), // 구석을 보고 서 있다
+                Performer = Figure(studio, new Vector3(17.6f, 0.2f, 20f), -90f),
+                Audience = audience,
+                Gnomes = gnomes,
+                Wheelchair = wheelchair,
+                Television = televisionLight,
+                Moonlight = moonlight,
+                HallSpot = hallSpot,
+                HallEnd = new Vector3(5.75f, 0f, 29.5f),
+                HallX0 = HallX0, HallX1 = HallX1, HallZ0 = corridor.Z0, HallZ1 = HallZ1,
+            });
+            gameObject.AddComponent<Hauntings>().Init(Figure(corridor, Vector3.zero, 0f), loose);
         }
-
     }
 }

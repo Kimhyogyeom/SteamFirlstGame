@@ -255,9 +255,9 @@ namespace RecordedRoom.EditorTools
             flash.transform.localPosition = new Vector3(0.19f, -0.17f, 0.42f);
             var beam = flash.AddComponent<Light>();
             beam.type = LightType.Spot;
-            beam.range = 14f;
-            beam.spotAngle = 58f;
-            beam.innerSpotAngle = 22f;
+            beam.range = 22f;
+            beam.spotAngle = 66f;
+            beam.innerSpotAngle = 16f;
             beam.intensity = 7f;
             beam.color = new Color(1f, 0.93f, 0.8f);
             beam.shadows = LightShadows.Soft;

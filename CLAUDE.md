@@ -41,7 +41,10 @@
 ## 품질 기준 (판매용 게임이 목표)
 - 길찾기 agentHeight는 1.8 유지 (2.0이면 2.1m 문이 전부 막혀 그것이 방을 못 나온다). 집을 만들 때 "그것이 갈 수 없는 방" 경고가 뜨면 반드시 고친다.
 - 화면 흔들림과 발소리는 `FirstPersonController.gait` 하나로 움직인다. 따로 나누지 말 것.
-- 챕터 1 배치는 전부 손 배치(`Chapter1Builder`의 Furnish*). 무작위로 되돌리지 말 것. 사건 순서는 `ChapterStory`, 쪽지·간판 글은 `Loc`.
+- 챕터 1 배치는 전부 손 배치(`Chapter1Builder`의 Furnish*). 무작위로 되돌리지 말 것. 큰 사건 순서는 `ChapterStory`, 사이사이 작은 이상 현상은 `Hauntings`, 문은 `HauntedDoor`(id로 찾음), 쪽지 글은 `Loc`.
+- 화면 글자는 최소로: 빛나는 간판 글자 금지(방 이름은 `make_posters.py`의 낡은 명패), 목표는 바뀔 때만 잠깐 + Tab, 설명 대신 문·불·소리로 이끈다. 챕터 번호를 화면에 쓰지 않고 제목은 첫 추격 뒤에 띄운다.
+- 글꼴은 나눔명조(화면)·나눔펜(쪽지), OFL 라이선스 `Fonts/`.
+- 사건 시험: `Tools/Playtest/events.cs` (갇힘·녹음기 안내·엿보기·문 부수기).
 - 뭉이 모형은 `MascotSculptor`(수식으로 빚은 메시)로 만든다. Mixamo는 움직임이 더 필요할 때만.
 - 처음부터 끝까지 자동 완주 시험: `Tools/Playtest/playthrough.cs` (PlayerPrefs tutorialDone=1, 체크포인트 삭제, 끝날 때까지 반복 실행). 맵을 고칠 때마다 돌린다.
 - "동작한다"고 보고하기 전에 키보드 입력 시험으로 실제 플레이해 본다: `Tools/Playtest/chase_escape.cs` (Play 모드, PlayerPrefs ch1.checkpoint=2, script_eval file). 끝나면 체크포인트를 지운다.

@@ -129,8 +129,41 @@ def calendar():
     save(age(img), "calendar")
 
 
+def plate(name, korean, english, seed):
+    """문 옆 명패: 누렇게 뜬 플라스틱, 벗겨진 글자, 녹물 자국."""
+    w, h = 1024, 512
+    random.seed(seed)
+    noise = Image.effect_noise((w, h), 26).filter(ImageFilter.GaussianBlur(1.5)).point(lambda v: min(255, v + 100))
+    img = ImageChops.multiply(Image.new("RGB", (w, h), (168, 158, 130)), Image.merge("RGB", [noise] * 3))
+    ink = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(ink)
+    for text, y, size in [(korean, 88, 176), (english, 330, 74)]:
+        f = ImageFont.truetype(FONT, size)
+        d.text(((w - d.textlength(text, font=f)) / 2, y), text, font=f, fill=215)
+    # 글자가 군데군데 벗겨져 있다
+    wear = Image.effect_noise((w // 8, h // 8), 130).resize((w, h), Image.BICUBIC).point(lambda v: 255 if v > 96 else 90)
+    img.paste((44, 40, 36), mask=ImageChops.multiply(ink, wear))
+    grime = Image.new("L", (w, h), 0)
+    g = ImageDraw.Draw(grime)
+    g.rectangle([0, 0, w, h], outline=230, width=34)
+    for _ in range(7):
+        x = random.randint(30, w - 30)
+        g.line([(x, 0), (x + random.randint(-14, 14), random.randint(120, h))], fill=random.randint(60, 150), width=random.randint(5, 20))
+    img.paste((66, 42, 24), mask=grime.filter(ImageFilter.GaussianBlur(20)))
+    d = ImageDraw.Draw(img, "RGBA")
+    for _ in range(26):
+        x, y = random.randint(0, w), random.randint(0, h)
+        d.line([(x, y), (x + random.randint(-190, 190), y + random.randint(-50, 50))], fill=(30, 26, 22, random.randint(40, 130)), width=random.randint(1, 3))
+    for x, y in [(44, 44), (w - 44, 44), (44, h - 44), (w - 44, h - 44)]:
+        d.ellipse([x - 13, y - 13, x + 13, y + 13], fill=(74, 62, 50, 255), outline=(30, 24, 20, 255), width=4)
+    save(img, "plate_" + name)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    for i, (n, ko, en) in enumerate([("dressing", "분장실", "DRESSING ROOM"), ("sound", "음향실", "SOUND ROOM"), ("props", "소품 창고", "PROPS"),
+                                     ("studio", "스튜디오 A", "STUDIO A"), ("control", "조정실", "CONTROL"), ("security", "경비실", "SECURITY")]):
+        plate(n, ko, en, 20 + i)
     show_poster()
     drawing("drawing_happy", 3, "open", 1.0, 4, "happy")
     drawing("drawing_eyes", 4, "scribble", 1.15, 3, "happy")

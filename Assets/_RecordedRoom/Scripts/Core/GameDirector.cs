@@ -70,6 +70,8 @@ namespace RecordedRoom
         /// <summary>그것이 깨어 있어 놀래킴을 섞어도 되는지.</summary>
         public bool MonsterAwake => !InTutorial && (!objectives || objectives.MonsterAwake);
         public bool InTutorial => tutorial.Running;
+        /// <summary>정해진 추격 사건 중. 심장 소리·음악·화면 떨림을 켠다.</summary>
+        public bool ScriptedHunt { get; set; }
         public bool AnyHunting { get; private set; }
         public float NearestPresenceDistance { get; private set; } = float.MaxValue;
 
@@ -174,6 +176,7 @@ namespace RecordedRoom
 
             hud.SetPrompt(interactor.CurrentPrompt);
             hud.UpdateRecorder(recorder);
+            hud.ShowObjective(!InTutorial && (!objectives || (kb != null && kb.tabKey.isPressed)));
             hud.SetStamina(player.Stamina01);
             hud.SetHiding(player.IsHidden, breath.Breath01, breath.Holding);
             if (player.IsHidden && !wasHidden) hud.ShowHint(Loc.T("hide.hint"), 6f);
@@ -216,6 +219,7 @@ namespace RecordedRoom
                 hunted |= p.IsHunting;
                 nearest = Mathf.Min(nearest, p.DistanceToPlayer);
             }
+            hunted |= ScriptedHunt;
             AnyHunting = hunted;
             NearestPresenceDistance = nearest;
             // 튜토리얼 동안 그것은 공격하지 않으므로 긴장 연출도 끈다
@@ -238,10 +242,20 @@ namespace RecordedRoom
             }
         }
 
-        /// <summary>챕터: 녹음기를 주웠을 때. 처음이면 튜토리얼을 시작한다.</summary>
-        public void OnRecorderObtained()
+        /// <summary>챕터: 녹음기를 처음 쓰는 사람에게 사용법을 알려준다.</summary>
+        public void BeginRecorderTutorial()
         {
             if (!TutorialDirector.IsDone) tutorial.Begin(player, recorder, flashlight, presences, true);
+        }
+
+        public void Hint(string key, float seconds) => hud.ShowHint(Loc.T(key), seconds);
+
+        /// <summary>챕터: 첫 추격이 끝난 뒤에야 제목을 띄운다.</summary>
+        public void ShowTitle() => hud.ShowTitleCard(Loc.T("ch1.title"), 4.5f);
+
+        public void RemindObjective()
+        {
+            if (phase == Phase.Playing && objectives) hud.ShowHint(objectives.Text, 8f);
         }
 
         /// <summary>챕터: 뭉이가 깨어났을 때 살아남는 법을 알려준다.</summary>
@@ -282,7 +296,7 @@ namespace RecordedRoom
         void OnObjectiveChanged()
         {
             UpdateObjective();
-            if (phase == Phase.Playing && !InTutorial) hud.ShowHint(objectives.Text, 7f);
+            if (!InTutorial && !objectives.Quiet) RemindObjective();
         }
 
         public void OnHuntStarted(Presence presence)
@@ -320,13 +334,14 @@ namespace RecordedRoom
             Vector3 toward = presence.transform.position - player.transform.position;
             toward.y = 0f;
             if (toward.sqrMagnitude < 0.01f) toward = player.transform.forward;
-            Vector3 spot = player.transform.position + toward.normalized * 0.7f;
+            Vector3 spot = player.transform.position + toward.normalized * 0.8f;
             presence.RevealAt(spot, player.transform.position);
             scares.Jolt(1f, true);
             if (dread) dread.SetTarget(1f);
             player.Shake = 1f;
 
-            Vector3 face = spot + Vector3.up * 1.9f;
+            Vector3 face = spot + Vector3.up * 1.6f;
+            scares.LightFace(face, 1.2f);
             for (float t = 0f; t < 0.3f; t += Time.deltaTime)
             {
                 player.LookToward(face, t / 0.3f);
@@ -392,7 +407,7 @@ namespace RecordedRoom
         {
             UpdateObjective();
             if (paused) ShowPausePanel();
-            else if (phase == Phase.Playing && !InTutorial) hud.ShowHint(Loc.T("tut.go"), controlsHintSeconds);
+            else if (phase == Phase.Playing && !InTutorial && !objectives) hud.ShowHint(Loc.T("tut.go"), controlsHintSeconds);
         }
 
         void UpdateObjective() => hud.SetObjective(objectives ? objectives.Text : string.Format(Loc.T("objective"), collected, total));

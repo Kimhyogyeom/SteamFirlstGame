@@ -7,14 +7,15 @@ namespace RecordedRoom.UI
     /// <summary>시제품용 화면 표시. 런타임에 직접 만들어 씬 설정을 단순하게 유지한다.</summary>
     public class Hud : MonoBehaviour
     {
-        const int CaptionSlots = 4;
+        const int CaptionSlots = 2;
+        const float RecorderIdleSeconds = 6f;
         const float CaptionSeconds = 2.6f;
 
         static readonly Color RecordColor = new Color(1f, 0.32f, 0.3f);
         static readonly Color PlayColor = new Color(1f, 0.8f, 0.4f);
         static readonly Color IdleColor = new Color(0.78f, 0.78f, 0.76f);
-        static readonly Color TapeCaptionColor = new Color(1f, 0.82f, 0.5f);
-        static readonly Color LiveCaptionColor = new Color(1f, 0.55f, 0.5f);
+        static readonly Color TapeCaptionColor = new Color(0.86f, 0.76f, 0.58f);
+        static readonly Color LiveCaptionColor = new Color(0.74f, 0.72f, 0.68f);
 
         struct Caption
         {
@@ -25,7 +26,13 @@ namespace RecordedRoom.UI
 
         readonly Caption[] captions = new Caption[CaptionSlots];
         Text[] captionTexts;
-        Font font;
+        // 내 몸에서 나는 소리까지 글로 알리면 무섭지 않다
+        static readonly System.Collections.Generic.HashSet<string> MutedCaptions = new System.Collections.Generic.HashSet<string>
+        {
+            "cap.heartbeat", "cap.yourBreath", "cap.panting", "cap.gasp", "cap.somethingThere",
+        };
+
+        Font font, handwriting;
         Text objective, recorderText, prompt, hint, bigTitle, bigSub;
         Image fade;
         Image flash;
@@ -44,6 +51,8 @@ namespace RecordedRoom.UI
         Transform listener;
         string promptCache;
         int recorderKey = -1;
+        float recorderIdleUntil;
+        float titleFrom, titleUntil;
         float hintUntil;
         float introUntil;
         float fadeTarget;
@@ -51,8 +60,8 @@ namespace RecordedRoom.UI
 
         void Awake()
         {
-            // 한글이 나오도록 OS 폰트를 쓴다 (시제품 한정, 출시 전 폰트 에셋으로 교체)
-            font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Arial" }, 32);
+            font = Resources.Load<Font>("Fonts/NanumMyeongjo-Regular");
+            handwriting = Resources.Load<Font>("Fonts/NanumPenScript-Regular");
 
             var canvasGo = new GameObject("HUD", typeof(Canvas), typeof(CanvasScaler));
             canvasGo.transform.SetParent(transform, false);
@@ -68,14 +77,14 @@ namespace RecordedRoom.UI
             var dot = MakeImage(root, "Dot", new Color(1f, 1f, 1f, 0.45f));
             dot.rectTransform.sizeDelta = new Vector2(4f, 4f);
 
-            objective = MakeText(root, new Vector2(0f, 1f), new Vector2(48f, -40f), 28, TextAnchor.UpperLeft, IdleColor);
-            recorderText = MakeText(root, new Vector2(0f, 0f), new Vector2(48f, 40f), 28, TextAnchor.LowerLeft, IdleColor);
-            prompt = MakeText(root, new Vector2(0.5f, 0.5f), new Vector2(0f, -90f), 28, TextAnchor.MiddleCenter, Color.white);
-            hint = MakeText(root, new Vector2(0.5f, 0f), new Vector2(0f, 110f), 23, TextAnchor.LowerCenter, new Color(0.82f, 0.82f, 0.8f));
+            objective = MakeText(root, new Vector2(0f, 1f), new Vector2(48f, -40f), 24, TextAnchor.UpperLeft, IdleColor);
+            recorderText = MakeText(root, new Vector2(0f, 0f), new Vector2(48f, 40f), 22, TextAnchor.LowerLeft, IdleColor);
+            prompt = MakeText(root, new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), 22, TextAnchor.MiddleCenter, new Color(0.85f, 0.84f, 0.8f, 0.8f));
+            hint = MakeText(root, new Vector2(0.5f, 0f), new Vector2(0f, 96f), 24, TextAnchor.LowerCenter, new Color(0.8f, 0.78f, 0.74f));
 
             captionTexts = new Text[CaptionSlots];
             for (int i = 0; i < CaptionSlots; i++)
-                captionTexts[i] = MakeText(root, new Vector2(0.5f, 0f), new Vector2(0f, 250f + i * 40f), 27, TextAnchor.LowerCenter, TapeCaptionColor);
+                captionTexts[i] = MakeText(root, new Vector2(0.5f, 0f), new Vector2(0f, 200f + i * 32f), 21, TextAnchor.LowerCenter, TapeCaptionColor);
 
             // 옷장 틈으로 내다보는 느낌의 가로 판자
             slats = new GameObject("Slats", typeof(RectTransform));
@@ -101,15 +110,15 @@ namespace RecordedRoom.UI
 
             debugText = MakeText(root, new Vector2(1f, 1f), new Vector2(-40f, -40f), 20, TextAnchor.UpperRight, new Color(0.4f, 1f, 0.5f));
 
-            // 튜토리얼: 화면 위쪽 가운데 반투명 상자
-            var tutBg = MakeImage(root, "Tutorial", new Color(0f, 0f, 0f, 0.6f));
+            // 튜토리얼: 상자 없이 화면 아래 글자만
+            var tutBg = MakeImage(root, "Tutorial", Color.clear);
             var tutRect = tutBg.rectTransform;
-            tutRect.anchorMin = tutRect.anchorMax = tutRect.pivot = new Vector2(0.5f, 1f);
-            tutRect.anchoredPosition = new Vector2(0f, -30f);
+            tutRect.anchorMin = tutRect.anchorMax = tutRect.pivot = new Vector2(0.5f, 0f);
+            tutRect.anchoredPosition = new Vector2(0f, 50f);
             tutRect.sizeDelta = new Vector2(1240f, 140f);
             tutorialPanel = tutBg.gameObject;
-            tutorialText = MakeText(tutorialPanel.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), 29, TextAnchor.MiddleCenter, Color.white);
-            tutorialSkip = MakeText(tutorialPanel.transform, new Vector2(0.5f, 0f), new Vector2(0f, -32f), 20, TextAnchor.LowerCenter, new Color(0.6f, 0.6f, 0.6f));
+            tutorialText = MakeText(tutorialPanel.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), 27, TextAnchor.MiddleCenter, Color.white);
+            tutorialSkip = MakeText(tutorialPanel.transform, new Vector2(0.5f, 0f), new Vector2(0f, -8f), 17, TextAnchor.LowerCenter, new Color(0.5f, 0.5f, 0.5f));
             tutorialPanel.SetActive(false);
 
             // 일시정지: 조작법 전체 화면
@@ -129,14 +138,17 @@ namespace RecordedRoom.UI
             var noteBg = MakeImage(root, "Note", new Color(0.78f, 0.73f, 0.6f));
             noteBg.rectTransform.sizeDelta = new Vector2(860f, 620f);
             notePanel = noteBg.gameObject;
-            noteText = MakeText(notePanel.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), 29, TextAnchor.MiddleLeft, new Color(0.13f, 0.1f, 0.08f));
+            noteText = MakeText(notePanel.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), 37, TextAnchor.MiddleLeft, new Color(0.12f, 0.12f, 0.22f));
+            noteText.font = handwriting;
+            noteText.lineSpacing = 0.95f;
+            noteBg.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -1.6f);
             noteText.rectTransform.sizeDelta = new Vector2(740f, 520f);
             noteText.horizontalOverflow = HorizontalWrapMode.Wrap;
             noteText.GetComponent<Shadow>().enabled = false;
             noteFooter = MakeText(notePanel.transform, new Vector2(0.5f, 0f), new Vector2(0f, -44f), 24, TextAnchor.LowerCenter, IdleColor);
             notePanel.SetActive(false);
 
-            flash = MakeImage(root, "Flash", new Color(1f, 1f, 1f, 0f));
+            flash = MakeImage(root, "Flash", new Color(0f, 0f, 0f, 0f));
             Stretch(flash.rectTransform);
 
             fade = MakeImage(root, "Fade", new Color(0f, 0f, 0f, 0f));
@@ -194,11 +206,47 @@ namespace RecordedRoom.UI
                 tutorialText.color = Color.Lerp(Color.white, new Color(0.5f, 1f, 0.55f), Mathf.Clamp01((pulseUntil - now) / 0.6f));
 
             UpdateCaptionFade(now);
+            UpdateTitle(now);
+            if (recorderText.text.Length > 0 && recorderIdleUntil > 0f)
+            {
+                var r = recorderText.color;
+                r.a = Mathf.Clamp01(recorderIdleUntil - now);
+                recorderText.color = r;
+            }
         }
 
         // ---------- 공개 API ----------
 
         public void SetObjective(string text) => objective.text = text;
+
+        public void ShowObjective(bool show)
+        {
+            if (objective.enabled != show) objective.enabled = show;
+        }
+
+        /// <summary>플레이를 멈추지 않고 제목만 천천히 떠올랐다 사라진다.</summary>
+        public void ShowTitleCard(string title, float seconds)
+        {
+            ShowBigText(title, string.Empty);
+            titleFrom = Time.time;
+            titleUntil = Time.time + seconds;
+            UpdateTitle(Time.time);
+        }
+
+        void UpdateTitle(float now)
+        {
+            if (titleUntil <= 0f) return;
+            var c = bigTitle.color;
+            c.a = Mathf.Min(Mathf.Clamp01((now - titleFrom) / 1.2f), Mathf.Clamp01((titleUntil - now) / 1.2f));
+            if (now >= titleUntil)
+            {
+                titleUntil = 0f;
+                c.a = 1f;
+                bigTitle.gameObject.SetActive(false);
+                bigSub.gameObject.SetActive(false);
+            }
+            bigTitle.color = c;
+        }
 
         public void SetPrompt(string text)
         {
@@ -241,7 +289,6 @@ namespace RecordedRoom.UI
         {
             bool show = text != null;
             if (tutorialPanel.activeSelf != show) tutorialPanel.SetActive(show);
-            objective.enabled = !show; // 긴 목표 글과 겹치지 않게
             if (!show) return;
             tutorialText.text = text;
             tutorialSkip.text = skip ?? string.Empty;
@@ -289,6 +336,8 @@ namespace RecordedRoom.UI
             hint.text = string.Empty;
             recorderText.text = string.Empty;
             introUntil = 0f;
+            titleUntil = 0f;
+            bigTitle.color = new Color(0.9f, 0.86f, 0.8f);
             fadeTarget = 0.94f;
             fadeSpeed = 1f / Mathf.Max(0.05f, fadeSeconds);
             ShowBigText(title, sub);
@@ -307,6 +356,7 @@ namespace RecordedRoom.UI
             int key = ((Loc.Version * 4 + (int)rec.CurrentMode) * 1000 + tenths) * 1000 + Mathf.FloorToInt(rec.TapeLength * 10f);
             if (key == recorderKey) return;
             recorderKey = key;
+            recorderIdleUntil = rec.CurrentMode == TapeRecorder.Mode.Recording || rec.CurrentMode == TapeRecorder.Mode.Playing ? 0f : Time.time + RecorderIdleSeconds;
 
             switch (rec.CurrentMode)
             {
@@ -329,6 +379,7 @@ namespace RecordedRoom.UI
 
         void OnCaption(string key, Vector3 position, CaptionStyle style)
         {
+            if (style == CaptionStyle.Live && MutedCaptions.Contains(key)) return;
             float now = Time.time;
             int slot = -1;
             for (int i = 0; i < CaptionSlots; i++)
@@ -346,7 +397,7 @@ namespace RecordedRoom.UI
 
             captions[slot] = new Caption { Key = key, Style = style, Until = now + CaptionSeconds };
             var t = captionTexts[slot];
-            string body = Loc.T(key);
+            string body = Loc.T(key).Trim('[', ']');
             if (style == CaptionStyle.Tape) body = Loc.T("cap.tape") + " · " + body;
             t.text = WithArrow(body, position);
             t.color = style == CaptionStyle.Tape ? TapeCaptionColor : LiveCaptionColor;
@@ -372,7 +423,7 @@ namespace RecordedRoom.UI
             if (!listener) return body;
             Vector3 d = position - listener.position;
             d.y = 0f;
-            if (d.sqrMagnitude < 0.8f) return "● " + body;
+            if (d.sqrMagnitude < 0.8f) return body;
             Vector3 forward = listener.forward;
             forward.y = 0f;
             float angle = Vector3.SignedAngle(forward, d, Vector3.up);

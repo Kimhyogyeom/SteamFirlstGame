@@ -132,7 +132,8 @@ namespace RecordedRoom
             PlayerPrefs.SetInt(DoneKey, 1);
             hud.SetTutorial(null, null);
             var chapter = Chapter.ChapterObjectives.Instance;
-            hud.ShowHint(chapter ? chapter.Text : Loc.T("tut.go"), 8f);
+            if (!chapter) hud.ShowHint(Loc.T("tut.go"), 8f);
+            else if (!chapter.Quiet) hud.ShowHint(chapter.Text, 8f);
         }
 
         // 가르치는 동안만 재우고, 끝나면 원래 상태로 되돌린다

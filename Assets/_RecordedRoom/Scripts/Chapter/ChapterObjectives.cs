@@ -31,6 +31,10 @@ namespace RecordedRoom.Chapter
         /// <summary>전기 복구. true면 체크포인트에서 이어 하는 경우.</summary>
         public event Action<bool> PowerRestored;
         public event Action MonsterWoke;
+        public event Action ChaseStarted;
+        /// <summary>큰 사건이 벌어지는 중. 목표 안내와 작은 이상 현상을 멈춘다.</summary>
+        public bool Quiet { get; set; }
+        public bool HasRecorder => recorder && recorder.Owned;
         public bool MonsterAwake { get; private set; }
 
         [Tooltip("이만큼 진전이 없으면 다음 목표 쪽에서 소리가 나게 해 방향을 알려준다 (초)")]
@@ -39,7 +43,6 @@ namespace RecordedRoom.Chapter
         float nextHint;
 
         List<Light> poweredLights;
-        List<GameObject> chaseBlocks;
         VoiceLock voiceLock;
         Vector3 chaseSpawn;
         Vector3 controlRoomPoint;
@@ -56,16 +59,14 @@ namespace RecordedRoom.Chapter
             }
         }
 
-        public void Init(List<Light> powered, List<GameObject> blocks, VoiceLock lockDevice, Vector3 chaseSpawnPoint, Vector3 controlPoint)
+        public void Init(List<Light> powered, VoiceLock lockDevice, Vector3 chaseSpawnPoint, Vector3 controlPoint)
         {
             Instance = this;
             poweredLights = powered;
-            chaseBlocks = blocks;
             voiceLock = lockDevice;
             chaseSpawn = chaseSpawnPoint;
             controlRoomPoint = controlPoint;
             foreach (var l in poweredLights) l.enabled = false;
-            foreach (var b in chaseBlocks) b.SetActive(false);
         }
 
         void OnEnable() => TapeRecorder.VoiceCaptured += OnVoiceCaptured;
@@ -108,9 +109,8 @@ namespace RecordedRoom.Chapter
             {
                 case "recorder":
                     recorder.Owned = true;
-                    Advance(Stage.FindFuses);
-                    if (GameDirector.Instance) GameDirector.Instance.OnRecorderObtained();
                     RecorderTaken?.Invoke();
+                    Advance(Stage.FindFuses);
                     break;
                 case "fuse":
                     FusesFound++;
@@ -151,6 +151,7 @@ namespace RecordedRoom.Chapter
             PlayerPrefs.SetInt(CheckpointKey, 2);
             Advance(Stage.Escape);
             StartCoroutine(SlamDoors());
+            ChaseStarted?.Invoke();
             foreach (var lamp in FindObjectsByType<FlickerLight>(FindObjectsSortMode.None)) lamp.Configure(0.75f, new Vector2(0.4f, 1.5f));
             player.Adrenaline = true;
             if (presence) presence.StartChase(chaseSpawn);
@@ -160,11 +161,9 @@ namespace RecordedRoom.Chapter
         // 뭉이 쪽(복도 끝)부터 차례로 닫혀 소리가 내게 다가온다
         IEnumerator SlamDoors()
         {
-            chaseBlocks.Sort((a, b) => b.transform.position.z.CompareTo(a.transform.position.z));
-            foreach (var b in chaseBlocks)
+            foreach (string id in new[] { "props", "studio-b", "sound", "dressing", "studio-a" })
             {
-                b.SetActive(true);
-                Sfx.PlayAt("door_slam", b.transform.position, 0.8f, 30f);
+                HauntedDoor.Find(id).Seal();
                 yield return new WaitForSeconds(0.28f);
             }
         }
@@ -189,7 +188,12 @@ namespace RecordedRoom.Chapter
         IEnumerator WakeLater(float seconds)
         {
             yield return new WaitForSeconds(seconds);
-            while (GameDirector.Instance && GameDirector.Instance.InTutorial) yield return null;
+            // 큰 사건과 겹치지 않게, 4초 동안 조용했을 때 깨운다
+            for (float calm = 0f; calm < 4f; calm += Time.deltaTime)
+            {
+                if (Quiet || (GameDirector.Instance && GameDirector.Instance.InTutorial)) calm = 0f;
+                yield return null;
+            }
             Wake();
             if (GameDirector.Instance) GameDirector.Instance.OnMonsterAwake();
         }
@@ -211,10 +215,21 @@ namespace RecordedRoom.Chapter
 
         void Update()
         {
-            if (Time.time < nextHint || ExitUnlocked) return;
+            if (Time.time < nextHint || ExitUnlocked || Quiet) return;
             nextHint = Time.time + hintInterval;
             if (GameDirector.Instance && GameDirector.Instance.IsPlaying && !GameDirector.Instance.InTutorial && FindTarget(out Vector3 target))
-                CaptionBus.Show("cap.lead", target, CaptionStyle.Live);
+                LeadTo(target);
+        }
+
+        // 글 대신 목적지 쪽 문이 스르르 열린다
+        static void LeadTo(Vector3 target)
+        {
+            HauntedDoor best = null;
+            foreach (var d in HauntedDoor.All)
+                if (!d.Locked && d.Id != "front" && (!best || (d.transform.position - target).sqrMagnitude < (best.transform.position - target).sqrMagnitude)) best = d;
+            if (best && best.IsClosed) best.Creak();
+            else Sfx.PlayAt("closet", target, 1f, 30f);
+            CaptionBus.Show("cap.lead", target, CaptionStyle.Live);
         }
 
         /// <summary>지금 가야 할 곳.</summary>

@@ -12,11 +12,17 @@ namespace RecordedRoom.Player
         [Tooltip("클수록 시선을 빨리 따라온다")]
         [SerializeField] float followSharpness = 10f;
 
+        [Tooltip("이 거리의 벽을 비출 때가 기준 밝기. 가까우면 어둡게, 멀면 밝게 맞춰 하얗게 타거나 안 보이지 않게 한다 (m)")]
+        [SerializeField] float referenceDistance = 2.6f;
+        [SerializeField] Vector2 exposureLimits = new Vector2(0.22f, 5f);
+
         FirstPersonController controller;
         AudioSource clickSource;
         Transform beamTransform;
         float baseIntensity;
         float interference;
+        float cutUntil;
+        float exposure = 1f;
 
         void Awake()
         {
@@ -33,6 +39,9 @@ namespace RecordedRoom.Player
         /// <summary>0~1. 높을수록 자주 깜빡인다.</summary>
         public void SetInterference(float value) => interference = Mathf.Clamp01(value);
 
+        /// <summary>잠깐 꺼져 버린다 (놀래키는 연출).</summary>
+        public void Cut(float seconds) => cutUntil = Mathf.Max(cutUntil, Time.time + seconds);
+
         void Update()
         {
             var kb = Keyboard.current;
@@ -47,9 +56,13 @@ namespace RecordedRoom.Player
             beamTransform.rotation = Quaternion.Slerp(beamTransform.rotation, beamTransform.parent.rotation, k);
 
             if (!beam.enabled) return;
-            float intensity = baseIntensity;
+            float distance = Physics.Raycast(beamTransform.position, beamTransform.forward, out RaycastHit hit, beam.range, ~0, QueryTriggerInteraction.Ignore) ? hit.distance : beam.range;
+            float ratio = distance / referenceDistance;
+            exposure = Mathf.Lerp(exposure, Mathf.Clamp(ratio * ratio, exposureLimits.x, exposureLimits.y), 1f - Mathf.Exp(-5f * Time.deltaTime));
+            float intensity = baseIntensity * exposure;
             if (interference > 0.05f && Mathf.PerlinNoise(Time.time * 25f, 0.3f) < interference * 0.6f)
                 intensity *= Random.Range(0.05f, 0.5f);
+            if (Time.time < cutUntil) intensity = 0f;
             beam.intensity = intensity;
         }
     }

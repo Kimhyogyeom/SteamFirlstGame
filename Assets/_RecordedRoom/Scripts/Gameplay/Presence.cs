@@ -74,6 +74,7 @@ namespace RecordedRoom.Gameplay
         float lungeUntil;
         bool chase;
         float chaseHoldUntil;
+        float stallUntil;
         float nextLunge;
         bool frozen;
 
@@ -158,9 +159,13 @@ namespace RecordedRoom.Gameplay
             }
             else
             {
-                if (dist < killRadius) { Catch(); return; }
-                if (dist < senseRadius && state != State.Hunt) Enter(State.Hunt);
+                bool near = dist < senseRadius && !DoorBetween();
+                if (near && dist < killRadius) { Catch(); return; }
+                if (near && state != State.Hunt) Enter(State.Hunt);
             }
+
+            // 추격 시작 직후엔 잠깐 멈춰 비명을 지르고(도망칠 틈), 닫힌 문 앞에서도 멈춘다
+            if (agent.isOnNavMesh) agent.isStopped = Time.time < stallUntil || (chase && Time.time < chaseHoldUntil);
 
             switch (state)
             {
@@ -187,13 +192,19 @@ namespace RecordedRoom.Gameplay
             if (GameDirector.Instance) GameDirector.Instance.OnCaught(this);
         }
 
+        // 닫힌 문 너머로는 잡거나 알아채지 못한다
+        bool DoorBetween()
+        {
+            Vector3 chest = Vector3.up * 1.2f;
+            return Physics.Linecast(transform.position + chest, player.transform.position + chest, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore)
+                   && hit.collider.TryGetComponent<Chapter.DoorLeaf>(out _);
+        }
+
         bool Arrived() => !agent.pathPending && agent.remainingDistance <= agent.stoppingDistance + 0.3f;
 
         void UpdateHunt(float dist, float dt)
         {
             bool canTrack = chase || (!player.IsHidden && dist < huntTrackRadius);
-            // 추격 시작 직후엔 잠깐 멈춰 비명을 지른다 (도망칠 틈)
-            if (chase) agent.isStopped = Time.time < chaseHoldUntil;
 
             // 가까워지면 갑자기 속도를 붙여 덮친다
             if (!chase && canTrack && dist < lungeRange && Time.time >= nextLunge)
@@ -310,9 +321,23 @@ namespace RecordedRoom.Gameplay
         /// <summary>정해진 자리에서 깨어난다.</summary>
         public void WakeAt(Vector3 point)
         {
+            if (frozen) return; // 이미 잡았거나 끝난 판
             if (NavMesh.SamplePosition(point, out NavMeshHit hit, 2f, NavMesh.AllAreas)) agent.Warp(hit.position);
             Dormant = false;
             Enter(State.Idle);
+        }
+
+        /// <summary>닫힌 문에 막혀 잠깐 멈춘다.</summary>
+        public void Stall(float seconds) => stallUntil = Time.time + seconds;
+
+        /// <summary>지금 가려는 쪽이 이 지점 방향인지.</summary>
+        public bool Wants(Vector3 point)
+        {
+            if (!agent.enabled || !agent.hasPath) return false;
+            Vector3 heading = agent.steeringTarget - transform.position;
+            Vector3 to = point - transform.position;
+            heading.y = to.y = 0f;
+            return to.sqrMagnitude < 0.2f || Vector3.Dot(heading.normalized, to.normalized) > 0.3f;
         }
 
         /// <summary>추격전: 등 뒤에서 나타나 끝까지 쫓아온다.</summary>

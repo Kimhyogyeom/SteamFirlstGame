@@ -8,7 +8,7 @@ InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBe
 var log = new System.Text.StringBuilder(); var o = ChapterObjectives.Instance; var gd = RecordedRoom.GameDirector.Instance;
 var fp = UnityEngine.Object.FindFirstObjectByType<FirstPersonController>(); var pl = fp.transform; var cam = Camera.main.transform; var rec = fp.GetComponent<TapeRecorder>();
 var pr = UnityEngine.Object.FindFirstObjectByType<Presence>(); var pitch = typeof(FirstPersonController).GetField("pitch", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-float end = Time.realtimeSinceStartup + 25f;
+float end = Time.realtimeSinceStartup + 25f; int doors = 0;
 void Keys(params Key[] k) => InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(k));
 async System.Threading.Tasks.Task Tap(Key k) { Keys(k); await System.Threading.Tasks.Task.Delay(60); Keys(); await System.Threading.Tasks.Task.Delay(60); }
 void Aim(Vector3 p) { var d = p - cam.position; pl.rotation = Quaternion.LookRotation(new Vector3(d.x, 0, d.z)); pitch.SetValue(fp, -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg); }
@@ -26,6 +26,9 @@ async System.Threading.Tasks.Task<bool> Walk(NavMeshPath path, bool run) {
   for (int i = 1; i < path.corners.Length;) {
     if (Time.realtimeSinceStartup > end || !gd.IsPlaying) { Keys(); return false; }
     var d = path.corners[i] - pl.position; d.y = 0; if (d.magnitude < 0.25f) { i++; continue; }
+    // 닫힌 문은 E로 열고, 사건으로 잠긴 문은 기다린다
+    if (Physics.Raycast(cam.position, d.normalized, out var dh, 1.1f, ~0, QueryTriggerInteraction.Ignore) && dh.collider.TryGetComponent<DoorLeaf>(out var leaf) && leaf.Door.IsClosed) {
+      Keys(); stuck = 0; Aim(dh.point); await System.Threading.Tasks.Task.Delay(60); if (!leaf.Door.Locked) { await Tap(Key.E); doors++; } await System.Threading.Tasks.Task.Delay(350); continue; }
     pl.rotation = Quaternion.LookRotation(d); pitch.SetValue(fp, 0f); if (run) Keys(Key.W, Key.LeftShift); else Keys(Key.W);
     await System.Threading.Tasks.Task.Delay(15);
     stuck = (pl.position - last).magnitude < 0.004f ? stuck + 1 : 0; last = pl.position; if (stuck > 60) { log.Append(" STUCK@" + pl.position.ToString("F1")); Keys(); return false; } }
@@ -34,6 +37,7 @@ Time.timeScale = 2f; if (fp.IsHidden) await Tap(Key.E);
 try {
   while (Time.realtimeSinceStartup < end && gd.IsPlaying) {
     bool chase = o.Current == ChapterObjectives.Stage.Escape; if (!chase) pr.Dormant = true;
+    if (o.Quiet && !gd.ScriptedHunt && !chase) { await System.Threading.Tasks.Task.Delay(50); continue; } // 큰 사건이 끝나기를 기다린다
     if (!o.FindTarget(out var t)) { log.Append(" NO TARGET"); break; }
     var before = o.Current; int fuses = o.FusesFound; bool far = before == ChapterObjectives.Stage.RecordPassword || before == ChapterObjectives.Stage.PlayPassword;
     if (!Spot(t, far ? 2.6f : 1.7f, !far, out var path)) { log.Append(" UNREACHABLE " + before + " " + t.ToString("F1")); break; }
@@ -47,4 +51,4 @@ try {
     if (o.Current == before && o.FusesFound == fuses) break;
   }
 } finally { Keys(); Time.timeScale = 1f; InputSystem.settings.backgroundBehavior = old; InputSystem.settings.editorInputBehaviorInPlayMode = oldE; }
-return log + "\nstage=" + o.Current + " fuses=" + o.FusesFound + " playing=" + gd.IsPlaying + " player=" + pl.position.ToString("F1") + " gap=" + pr.DistanceToPlayer.ToString("0.0");
+return log + " doorsOpened=" + doors + " quiet=" + o.Quiet + "\nstage=" + o.Current + " fuses=" + o.FusesFound + " playing=" + gd.IsPlaying + " player=" + pl.position.ToString("F1") + " gap=" + pr.DistanceToPlayer.ToString("0.0");

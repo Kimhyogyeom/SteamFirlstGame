@@ -19,6 +19,8 @@ namespace RecordedRoom.Gameplay
         bool visible = true;
 
         public bool IsVisible => visible;
+        /// <summary>자리와 방향은 부모를 옮긴다 (자기 회전은 몸짓에 쓴다).</summary>
+        public Transform Mover => transform.parent;
 
         void Awake()
         {
