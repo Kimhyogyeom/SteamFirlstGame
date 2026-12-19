@@ -118,10 +118,7 @@ namespace RecordedRoom.Chapter
         // 바닥에 검은 물이 고여 있다
         void FurnishPump()
         {
-            var water = new Material(catalog.porcelain) { color = new Color(0.015f, 0.03f, 0.028f) };
-            water.SetFloat("_Smoothness", 0.9f);
-            water.SetFloat("_EnvironmentReflections", 0f); // 하늘빛이 비쳐 하얗게 뜨지 않게, 손전등만 번들거린다
-            water.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            var water = Resources.Load<Material>("Decals/Water"); // 주변 반사를 꺼 하얗게 뜨지 않고 손전등만 번들거린다
             Box("Water", pump.Root, new Vector3(97.75f, 0.012f, 25f), new Vector3(11.2f, 0.02f, 9.7f), water, false);
             var green = Paint(new Color(0.24f, 0.36f, 0.3f));
             for (int i = 0; i < 3; i++)
@@ -165,10 +162,14 @@ namespace RecordedRoom.Chapter
             // 승강기 칸
             var steel = Paint(new Color(0.34f, 0.36f, 0.36f));
             float midZ = (GateZ + 40f) * 0.5f, depth = 40f - GateZ;
-            Box("CabinWall", liftHall.Root, new Vector3(CabinX0, 1.3f, midZ), new Vector3(0.1f, 2.6f, depth), steel);
-            Box("CabinWall", liftHall.Root, new Vector3(CabinX1, 1.3f, midZ), new Vector3(0.1f, 2.6f, depth), steel);
-            Box("CabinTop", liftHall.Root, new Vector3((CabinX0 + CabinX1) * 0.5f, 2.4f, GateZ), new Vector3(3.1f, 0.4f, 0.14f), steel, false);
+            Box("CabinWall", liftHall.Root, new Vector3(CabinX0, HallHeight * 0.5f, midZ), new Vector3(0.1f, HallHeight, depth), steel);
+            Box("CabinWall", liftHall.Root, new Vector3(CabinX1, HallHeight * 0.5f, midZ), new Vector3(0.1f, HallHeight, depth), steel);
+            Box("CabinTop", liftHall.Root, new Vector3((CabinX0 + CabinX1) * 0.5f, (2.2f + HallHeight) * 0.5f, GateZ), new Vector3(3.1f, HallHeight - 2.2f, 0.16f), steel, false);
+            Box("CabinRoof", liftHall.Root, new Vector3((CabinX0 + CabinX1) * 0.5f, 2.45f, midZ + 0.1f), new Vector3(2.9f, 0.06f, depth - 0.2f), steel, false);
+            for (int i = 0; i < 3; i++) Box("CabinRail", liftHall.Root, new Vector3((CabinX0 + CabinX1) * 0.5f, 0.5f + i * 0.45f, 39.86f), new Vector3(2.8f, 0.07f, 0.05f), catalog.trim, false);
             liftGate = Blocker("LiftGate", liftHall.Root, new Vector3((CabinX0 + CabinX1) * 0.5f, 1.1f, GateZ), new Vector3(3f, 2.2f, 0.08f), catalog.appliance);
+            liftGate.GetComponent<MeshRenderer>().enabled = false;
+            GateBars(liftGate.transform, liftGate.transform.position, new Vector3(2.9f, 2.16f, 0f));
             liftLight = Glow(liftHall, new Vector3(108.5f, 2.2f, 39f), new Color(1f, 0.9f, 0.7f), 3f, 6f, false);
             liftLight.enabled = false;
             for (int i = 0; i < 5; i++) liftLamps.Add(Lamp(liftHall.Root, new Vector3(107.7f + i * 0.4f, 2.42f, GateZ - 0.09f), 0.07f));
@@ -262,7 +263,9 @@ namespace RecordedRoom.Chapter
 
         void PlaceSongLock()
         {
-            shutter = Blocker("Shutter", tunnel.Root, new Vector3(105f, doorHeight * 0.5f, ShutterZ), new Vector3(1.65f, doorHeight, 0.2f), catalog.appliance);
+            shutter = Blocker("Shutter", tunnel.Root, new Vector3(105f, doorHeight * 0.5f, ShutterZ), new Vector3(1.65f, doorHeight, 0.16f), catalog.appliance);
+            shutter.GetComponent<MeshRenderer>().enabled = false;
+            ShutterSlats(shutter.transform, shutter.transform.position, new Vector3(1.6f, doorHeight, 0f), 0.13f);
             var panel = Box("SongLock", tunnel.Root, new Vector3(106.1f, 1.4f, 29.86f), new Vector3(0.46f, 0.3f, 0.05f), catalog.door);
             var lamps = new Renderer[3];
             for (int i = 0; i < 3; i++) lamps[i] = Lamp(panel.transform, new Vector3(105.95f + i * 0.15f, 1.42f, 29.82f), 0.085f);

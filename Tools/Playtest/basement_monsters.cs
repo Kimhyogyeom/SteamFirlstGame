@@ -9,7 +9,7 @@ while (!gd.IsPlaying) await System.Threading.Tasks.Task.Delay(50);
 // 1) 뭉이: 멀리서 깨어나 밸브 소리를 듣고 오는지
 pr.WakeAt(new Vector3(105f, 0, 25f)); Valve near = null; foreach (var v in b.Set.Valves) if (v.transform.position.z < 16f) near = v;
 At(near.transform.position.x + near.transform.forward.x * 0.8f, near.transform.position.z + near.transform.forward.z * 0.8f, near.transform.eulerAngles.y + 180f); await Wait(0.3f);
-float d0 = pr.DistanceToPlayer; near.Interact(); await Wait(0.3f); string heardFar = pr.DebugState; pr.WakeAt(new Vector3(105f, 0, 15f)); await Wait(0.8f); near.Interact(); await Wait(0.4f);
+float d0 = pr.DistanceToPlayer; near.Interact(); await Wait(0.3f); string heardFar = pr.DebugState; pr.WakeAt(new Vector3(102f, 0, 15f)); await Wait(0.8f); near.Interact(); await Wait(0.4f);
 log.Append("mungi far " + d0.ToString("0") + "m: " + heardFar + " | near " + pr.DistanceToPlayer.ToString("0") + "m: " + pr.DebugState); await Wait(4f); log.Append(" after4s " + pr.DistanceToPlayer.ToString("0.0") + "m\n"); pr.Dormant = true;
 // 2) 대역: 보고 있으면 멈춘다
 At(105.2f, 12.5f, 65f); w.Activate(); await Wait(0.3f);

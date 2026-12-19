@@ -36,6 +36,8 @@
 ## 화면·빛
 - 방마다 조명 층(rendering layer)을 나눠 빛이 벽을 뚫지 않는다(`Chapter1Builder.SeparateRoomLighting`). 층 이름은 TagManager에 등록돼야 동작한다.
 - 포스터·아이 그림은 `Tools/make_posters.py`로 그린다.
+- 낡은 자국(물·곰팡이·금·손자국·낙서)과 손전등 무늬는 `Tools/make_decals.py`로 그리고 메뉴 `RecordedRoom/Build Decal Materials`로 재질을 만든다. 배치와 천장 틀·들보·막·셔터는 `Chapter1Builder.Detail.cs`(부딪히지 않는 장식만).
+- 화면을 고치면 `Tools/Playtest/survey.cs`(12곳 사진+프레임 시간) → `python Tools/Playtest/contact_sheet.py v_ 2` → `Temp/shots/sheet.png`로 전후를 비교한다.
 - 사용자는 소리를 잘 못 듣는 환경, Claude도 못 듣는다. 소리는 음량·깨짐을 숫자로 재고, 들어봐야 아는 것은 그렇게 말한다.
 
 ## 품질 기준 (판매용 게임이 목표)

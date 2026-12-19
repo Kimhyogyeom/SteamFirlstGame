@@ -17,6 +17,8 @@ namespace RecordedRoom.Player
         [SerializeField] float referenceDistance = 2.6f;
         [SerializeField] Vector2 exposureLimits = new Vector2(0.22f, 5f);
 
+        [Tooltip("렌즈 무늬가 빛을 가리는 만큼 더 밝게")]
+        [SerializeField] float brightness = 3f;
         [Tooltip("하얀 인형은 벽보다 밝게 타므로 이만큼 가까운 것으로 친다")]
         [SerializeField] float subjectScale = 0.75f;
         [SerializeField] float subjectMinExposure = 0.05f;
@@ -40,6 +42,7 @@ namespace RecordedRoom.Player
             clickSource.spatialBlend = 0f;
             beamTransform = beam.transform;
             baseIntensity = beam.intensity;
+            beam.cookie = Resources.Load<Texture2D>("Decals/torch_cookie"); // 낡은 렌즈의 고르지 않은 고리
         }
 
         public bool IsOn => beam.enabled;
@@ -77,7 +80,7 @@ namespace RecordedRoom.Player
             }
             float ratio = distance / referenceDistance;
             exposure = Mathf.Lerp(exposure, Mathf.Clamp(ratio * ratio, floor, exposureLimits.y), Time.time < cutUntil ? 1f : 1f - Mathf.Exp((floor < exposureLimits.x ? -18f : -5f) * Time.deltaTime));
-            float intensity = baseIntensity * exposure;
+            float intensity = baseIntensity * brightness * exposure;
             if (interference > 0.05f && Mathf.PerlinNoise(Time.time * 25f, 0.3f) < interference * 0.6f)
                 intensity *= Random.Range(0.05f, 0.5f);
             if (Time.time < cutUntil) intensity = 0f;

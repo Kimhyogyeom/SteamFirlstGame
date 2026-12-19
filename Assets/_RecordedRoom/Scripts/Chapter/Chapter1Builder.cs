@@ -67,6 +67,7 @@ namespace RecordedRoom.Chapter
             Link(dressing, Side.North, sound, 1f, doorWidth);
             Link(sound, Side.North, props, 0.5f, doorWidth);
             LayOutBasement();
+            RaiseCeilings();
         }
 
         Space Room(string name, RoomType type, float x0, float z0, float x1, float z1, bool west = false, bool east = false)
@@ -138,6 +139,11 @@ namespace RecordedRoom.Chapter
             Vector3 top = new Vector3(floorPos.x, wallHeight - 0.035f, floorPos.z);
             Box("LampCase", parent, top, new Vector3(0.34f, 0.07f, 1.24f), catalog.appliance, false);
             var tube = Box("LampTube", parent, top + Vector3.down * 0.045f, new Vector3(0.26f, 0.025f, 1.14f), catalog.glass, false);
+            // 천장이 높은 방에서는 줄에 매달린다
+            float ceiling = CeilingAt(floorPos);
+            if (ceiling > wallHeight + 0.1f)
+                for (int i = -1; i <= 1; i += 2)
+                    Box("LampCord", parent, new Vector3(top.x, (wallHeight + ceiling) * 0.5f, top.z + i * 0.45f), new Vector3(0.012f, ceiling - wallHeight, 0.012f), catalog.trim, false);
             if (!on) return null;
 
             var go = new GameObject("Fluorescent");
@@ -538,7 +544,7 @@ namespace RecordedRoom.Chapter
 
         void EmergencyLight(Transform parent, Vector3 p)
         {
-            Box("EmergencyLamp", parent, p + Vector3.up * 0.05f, new Vector3(0.25f, 0.08f, 0.12f), catalog.glass, false);
+            Box("EmergencyLamp", parent, p + Vector3.up * 0.05f, new Vector3(0.25f, 0.08f, 0.12f), Paint(new Color(0.5f, 0.05f, 0.04f)), false);
             var go = new GameObject("EmergencyLight");
             go.transform.SetParent(parent, false);
             go.transform.position = p;
@@ -774,6 +780,7 @@ namespace RecordedRoom.Chapter
 
         protected override void OnGenerated()
         {
+            AddDetail();
             SeparateRoomLighting();
             Echo(lobby, AudioReverbPreset.Livingroom);
             Echo(office, AudioReverbPreset.Room);

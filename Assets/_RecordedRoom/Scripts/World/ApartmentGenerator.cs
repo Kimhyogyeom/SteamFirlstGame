@@ -41,6 +41,8 @@ namespace RecordedRoom.World
             public bool IsCorridor;
             public float X0, Z0, X1, Z1;
             public bool ExteriorWest, ExteriorEast;
+            /// <summary>0이면 기본 천장 높이.</summary>
+            public float Height;
             public readonly List<Door> Doors = new List<Door>();
             public readonly List<Rect> Occupied = new List<Rect>();
             public readonly List<Surface> Surfaces = new List<Surface>();
@@ -379,7 +381,8 @@ namespace RecordedRoom.World
             float w = s.X1 - s.X0, d = s.Z1 - s.Z0;
             Vector3 c = s.Center;
             Box("Floor", shell, new Vector3(c.x, -0.05f, c.z), new Vector3(w, 0.1f, d), FloorMat(s));
-            var ceiling = Box("Ceiling", shell, new Vector3(c.x, wallHeight + 0.05f, c.z), new Vector3(w, 0.1f, d), catalog.ceiling);
+            float top = s.Height > 0f ? s.Height : wallHeight;
+            var ceiling = Box("Ceiling", shell, new Vector3(c.x, top + 0.05f, c.z), new Vector3(w, 0.1f, d), catalog.ceiling);
             ceiling.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
 
             var mat = WallMat(s);
@@ -394,6 +397,7 @@ namespace RecordedRoom.World
             bool alongX = side == Side.South || side == Side.North;
             float a0 = alongX ? s.X0 : s.Z0;
             float a1 = alongX ? s.X1 : s.Z1;
+            float top = s.Height > 0f ? s.Height : wallHeight;
             float t = wallThickness;
             float plane = side switch
             {
@@ -414,16 +418,16 @@ namespace RecordedRoom.World
             {
                 if (g.x > cur)
                 {
-                    WallPiece(parent, alongX, plane, cur, g.x, 0f, wallHeight, mat, true);
+                    WallPiece(parent, alongX, plane, cur, g.x, 0f, top, mat, true);
                     DecorateWall(s, parent, alongX, plane, cur, g.x, inward);
                 }
-                WallPiece(parent, alongX, plane, g.x, g.y, doorHeight, wallHeight, mat, false);
+                WallPiece(parent, alongX, plane, g.x, g.y, doorHeight, top, mat, false);
                 DoorFrame(parent, alongX, plane, g.x, g.y);
                 cur = g.y;
             }
             if (a1 > cur)
             {
-                WallPiece(parent, alongX, plane, cur, a1, 0f, wallHeight, mat, true);
+                WallPiece(parent, alongX, plane, cur, a1, 0f, top, mat, true);
                 DecorateWall(s, parent, alongX, plane, cur, a1, inward);
             }
         }
