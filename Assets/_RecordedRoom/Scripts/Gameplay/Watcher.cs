@@ -31,7 +31,8 @@ namespace RecordedRoom.Gameplay
         Flashlight torch;
         Camera cam;
         bool retired;
-        float unseen, stared, nextStep, nextCaption, nextRepath;
+        float unseen, stared, nextCaption, nextRepath;
+        int stepsHeard;
 
         public bool Active { get; private set; }
         public bool Seen { get; private set; }
@@ -115,8 +116,8 @@ namespace RecordedRoom.Gameplay
             }
             if (agent.velocity.sqrMagnitude < 0.05f) return;
             body.Animate(0.55f); // 다시 보였을 때 걷다 멈춘 자세로 굳어 있다
-            if (Time.time < nextStep) return;
-            nextStep = Time.time + 0.62f;
+            if (body.Steps == stepsHeard) return;
+            stepsHeard = body.Steps;
             Sfx.PlayAt("cloth", body.Mover.position, 0.8f, 12f);
             if (Distance > 9f || Time.time < nextCaption) return;
             nextCaption = Time.time + 4f;
@@ -148,7 +149,7 @@ namespace RecordedRoom.Gameplay
             position.y = 0f;
             body.Mover.SetPositionAndRotation(position, Quaternion.LookRotation(dir));
             body.SetVisible(true);
-            body.Animate(0f);
+            body.Grab(2f);
             Sfx.PlayAt("screech", position + Vector3.up * 1.6f, 1f, 25f);
         }
 

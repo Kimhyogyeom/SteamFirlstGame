@@ -11,7 +11,9 @@ async System.Threading.Tasks.Task Shot(string n) { ScreenCapture.CaptureScreensh
 while (!gd.IsPlaying) await System.Threading.Tasks.Task.Delay(50);
 fp.GetComponent<TapeRecorder>().Owned = true; o.Introduced = true;
 var door = HauntedDoor.Find("sound"); At(5.7f, 23f, -90); await Wait(0.4f); door.Use(); float lim = Time.time + 2; while (!peeker.IsVisible && Time.time < lim) await System.Threading.Tasks.Task.Delay(5);
-log.Append("ambush=" + peeker.IsVisible); await Wait(0.3f); await Shot("s1_ambush"); await Wait(2f); log.Append(" gone=" + !peeker.IsVisible);
+log.Append("ambush=" + peeker.IsVisible); await Wait(0.3f);
+var face = System.Array.Find(peeker.GetComponentsInChildren<Transform>(), t => t.name == "Head"); var lens = Camera.main.transform;
+log.Append(" face y=" + (face.position.y - lens.position.y).ToString("0.00") + " off=" + Vector3.Angle(face.forward, lens.position - face.position).ToString("0") + "deg"); await Shot("s1_ambush"); await Wait(2f); log.Append(" gone=" + !peeker.IsVisible);
 At(5.75f, 34f, 180); await Wait(0.4f); log.Append(" | dark=" + h.Trigger(9)); lim = Time.time + 4; while (!peeker.IsVisible && Time.time < lim) await System.Threading.Tasks.Task.Delay(5);
 await Wait(0.4f); await Shot("s2_dark"); await Wait(0.55f); await Shot("s2_face"); await Wait(2f); log.Append(" gone=" + !peeker.IsVisible);
 At(5.75f, 22f, 180); await Wait(0.4f); log.Append(" | dash=" + h.Trigger(7)); await Wait(0.6f); await Shot("s3_dash"); await Wait(2.5f); log.Append(" gone=" + !peeker.IsVisible);

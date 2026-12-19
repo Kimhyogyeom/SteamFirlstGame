@@ -54,5 +54,6 @@
 - 지하 구역(추격 뒤 바닥이 무너져 떨어짐): 배치 `Chapter1Builder.Basement.cs`(x 92~120, 위층과 떨어진 곳), 흐름 `Basement`, 밸브·오리·노래 자물쇠·승강기 `BasementDevices`, 안 볼 때만 다가오는 '대역' `Watcher`. 체크포인트 3=떨어진 뒤, 4=밸브 완료.
 - 지하 시험: `Tools/Playtest/basement_look.cs`(길·사진), `basement_monsters.cs`(대역·뭉이). `playthrough.cs`는 지하까지 끝까지 간다.
 - 뭉이 모형은 `MascotSculptor`(수식으로 빚은 메시)로 만든다. Mixamo는 움직임이 더 필요할 때만.
+- 뭉이 몸짓은 `PresenceBody`(걸음은 실제 이동 거리 기준, 디딘 발은 바닥에 고정)와 `MascotRig`(실행할 때 관절 심기)가 맡는다. 발소리는 `Steps`에 맞춘다. 고치면 `Tools/Playtest/motion.cs`로 사진과 발 미끄러짐을 본다.
 - 처음부터 끝까지 자동 완주 시험: `Tools/Playtest/playthrough.cs` (PlayerPrefs tutorialDone=1, 체크포인트 삭제, 끝날 때까지 반복 실행). 맵을 고칠 때마다 돌린다.
 - "동작한다"고 보고하기 전에 키보드 입력 시험으로 실제 플레이해 본다: `Tools/Playtest/chase_escape.cs` (Play 모드, PlayerPrefs ch1.checkpoint=2, script_eval file). 끝나면 체크포인트를 지운다.

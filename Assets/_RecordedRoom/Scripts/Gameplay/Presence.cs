@@ -67,6 +67,7 @@ namespace RecordedRoom.Gameplay
         float lastHeardTime = -99f;
         float lastTrackTime;
         float stepTimer;
+        int stepsHeard;
         float breathTimer;
         float whisperTimer;
         float repathTimer;
@@ -252,6 +253,7 @@ namespace RecordedRoom.Gameplay
                     break;
             }
             if (!startedHunt) return;
+            if (body) body.Scream(chase ? Mathf.Max(0.7f, chaseHoldUntil - Time.time) : 0.7f);
             Sfx.PlayAt("screech", transform.position + Vector3.up * 1.6f, 1f, 35f);
             if (GameDirector.Instance) GameDirector.Instance.OnHuntStarted(this);
         }
@@ -262,6 +264,11 @@ namespace RecordedRoom.Gameplay
             // 추적 중 가까우면 모습이 드러나고, 가끔 깜빡이며 사라진다
             bool show = alwaysVisible ? !Dormant : state == State.Hunt && dist < visibleRange && Random.value > 0.06f;
             body.SetVisible(show);
+            // 눈이 없으니 쫓을 때만 나를 향하고, 평소엔 소리가 난 쪽이나 가는 쪽으로 귀를 세운다
+            Vector3 face = transform.position + Vector3.up * 1.5f;
+            if (state == State.Hunt) body.Focus = null;
+            else if (Time.time - lastHeardTime < 8f) body.Focus = lastHeard + Vector3.up * 1.2f;
+            else body.Focus = face + transform.forward * 4f;
             body.Animate(Mathf.Clamp01(agent.velocity.magnitude / huntSpeed));
         }
 
@@ -269,7 +276,17 @@ namespace RecordedRoom.Gameplay
         {
             bool hunting = state == State.Hunt;
 
-            if (agent.velocity.sqrMagnitude > 0.04f)
+            if (body && body.HasSteps && body.IsVisible)
+            {
+                // 발이 바닥에 닿는 순간에 맞춘다
+                if (body.Steps != stepsHeard)
+                {
+                    stepsHeard = body.Steps;
+                    EchoBus.Emit(hunting ? EchoSound.HeavyStep : EchoSound.Footstep, transform.position, 1f);
+                    PlayLive(hunting ? EchoSound.HeavyStep : EchoSound.Footstep, dist, hunting ? 1f : 0.7f);
+                }
+            }
+            else if (agent.velocity.sqrMagnitude > 0.04f)
             {
                 stepTimer -= dt;
                 if (stepTimer <= 0f)
@@ -378,7 +395,8 @@ namespace RecordedRoom.Gameplay
             if (dir.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(dir);
             if (!body) return;
             body.SetVisible(true);
-            body.Animate(0f);
+            body.Focus = null;
+            body.Grab(2f);
         }
 
         static float Rand(Vector2 range) => Random.Range(range.x, range.y);

@@ -222,15 +222,17 @@ namespace RecordedRoom.Chapter
             player.Adrenaline = true;
 
             // 비명을 지르며 몸을 떠는 동안이 도망칠 틈
+            runner.Scream(0.8f);
             for (float t = 0f; t < 0.9f; t += Time.deltaTime)
             {
-                runner.Animate(0.35f);
+                runner.Animate(0f);
                 yield return null;
             }
 
             var path = new NavMeshPath();
             int corner = 1;
-            float repath = 0f, step = 0f, until = Time.time + chargeSeconds;
+            int step = runner.Steps;
+            float repath = 0f, until = Time.time + chargeSeconds;
             HauntedDoor refuge = null;
             while (Time.time < until && Director.IsPlaying)
             {
@@ -260,10 +262,9 @@ namespace RecordedRoom.Chapter
                 if ((goal - me).sqrMagnitude > 0.01f)
                     body.rotation = Quaternion.RotateTowards(body.rotation, Quaternion.LookRotation(goal - me), 540f * dt);
                 runner.Animate(1f);
-                step -= dt;
-                if (step <= 0f)
+                if (runner.Steps != step)
                 {
-                    step = 0.3f;
+                    step = runner.Steps;
                     Sfx.PlayAt("monster_run", me, 1f, 22f);
                 }
                 set.HallSpot.transform.position = SpotOver(me);
@@ -496,6 +497,7 @@ namespace RecordedRoom.Chapter
                     yield break;
                 }
                 // 관객 인형들이 몰래 나를 따라본다
+                set.Performer.Animate(0f);
                 foreach (var duck in set.Audience)
                     if (!Sees(duck.position)) Face(duck, player.transform.position);
                 yield return null;

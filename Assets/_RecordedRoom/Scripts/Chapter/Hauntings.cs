@@ -210,6 +210,7 @@ namespace RecordedRoom.Chapter
             peeker.SetVisible(true);
             for (float end = Time.time + 6f; Time.time < end && Vector3.Distance(t.position, player.transform.position) > 3.5f;)
             {
+                peeker.Animate(0f);
                 if (Vector3.Angle(cam.forward, t.position + Vector3.up * 1.4f - cam.position) < 14f) break;
                 yield return null;
             }
@@ -288,6 +289,7 @@ namespace RecordedRoom.Chapter
             peeker.SetVisible(true);
             Sfx.PlayAt("screech", spot + Vector3.up * 1.5f, 1f, 25f);
             scares.Jolt(1f, true);
+            peeker.Grab(0.65f);
             bool lit = false;
             for (float t = 0f; t < 0.65f; t += Time.deltaTime)
             {
@@ -297,7 +299,6 @@ namespace RecordedRoom.Chapter
                 Vector3 goal = me + (off.sqrMagnitude > 0.01f ? off.normalized : FlatForward()) * 0.8f;
                 goal.y = spot.y;
                 Place(Vector3.MoveTowards(body.position, goal, 7f * Time.deltaTime));
-                peeker.Animate(0.4f);
                 if (!lit && off.magnitude < 1.1f)
                 {
                     lit = true;
